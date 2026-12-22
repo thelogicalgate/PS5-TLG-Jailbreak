@@ -22,9 +22,10 @@ This payload keeps the 16 KiB shared-area layout required by the P2/P3 hooks
 compatible with those hooks.
 
 On a retail PS5 running 14.10, this build boots, applies the ShellCore and
-FPKG patches, and launched an installed FPKGi fake package (`PKGI13337`) with
-the fake-key PFS crypto path emulated. It remains experimental: full upstream
-kstuff feature parity and compatibility with every title are not claimed.
+FPKG patches, launched an installed FPKGi fake package (`PKGI13337`) with the
+fake-key PFS crypto path emulated, and exited/unmounted it cleanly. It remains
+experimental: full upstream kstuff feature parity and compatibility with every
+title are not claimed.
 
 Local fixes on top of upstream `1b4e0d9` (included as
 `kstuff-14.10-no-tf-local-fixes.patch` in this directory):
@@ -33,9 +34,11 @@ Local fixes on top of upstream `1b4e0d9` (included as
   game mounts can derive and register fake keys;
 - re-enable the crypt singleton `#GP` poison under no-TF mode now that the
   ret-terminated CR0/FPU chain is available;
-- retry the ShellCore wrapper `mmap` when the first remote syscall fails.
+- retry the ShellCore wrapper `mmap` when the first remote syscall fails;
+- intercept `GAME_UNMOUNT` ClearKey for the legacy fake-key pair and release
+  those keys, so fake-package exits unmount cleanly.
 
-SHA-256: `07a5c5e82878461f3aa91a46457f4c879ea43cc206c33b15c0dd8287baf3fe5d`
+SHA-256: `fc72db443ce59c9a474e54f7cf40b34856c36be27d886fa480f596bcb5c58d37`
 (also recorded in `kstuff-ng-14.10-notf-fpkgp2.elf.sha256`).
 
 Upstream project: <https://github.com/EchoStretch/kstuff-ng>  

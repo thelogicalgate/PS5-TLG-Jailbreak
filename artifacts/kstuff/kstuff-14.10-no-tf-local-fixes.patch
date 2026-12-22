@@ -105,7 +105,7 @@
  }
  
  static uint64_t fpkg_p2_clear_lock_return(void)
-@@ -2502,24 +2520,34 @@
+@@ -2502,24 +2520,35 @@
          return 0;
      uint64_t kind = fpkg_scope_for_thread(td) & FPKG_SCOPE_KIND_MASK;
      uint64_t targets[2] = { 0, 0 };
@@ -120,11 +120,14 @@
      && current_fpkg_plaintext_session_pending())
 +    {
          targets[0] = fpkg_p2_lock_return();
+-    // A failed FPKG nmount rolls back through ClearKey inside the mount syscall, so both FPKG scopes take that target.
 +        tags[0] = KSTUFF_FPKG_P2_TAG;
 +    }
-     // A failed FPKG nmount rolls back through ClearKey inside the mount syscall, so both FPKG scopes take that target.
++    // A failed FPKG nmount rolls back through ClearKey inside the mount syscall; GAME_UNMOUNT also clears the legacy fake-key pair.
      if(kind == KSTUFF_FPKG_SCOPE_FPKG_MOUNT
-     || kind == KSTUFF_FPKG_SCOPE_FPKG_UNMOUNT)
+-    || kind == KSTUFF_FPKG_SCOPE_FPKG_UNMOUNT)
++    || kind == KSTUFF_FPKG_SCOPE_FPKG_UNMOUNT
++    || kind == KSTUFF_FPKG_SCOPE_GAME_UNMOUNT)
 +    {
          targets[1] = fpkg_p2_clear_lock_return();
 +        tags[1] = KSTUFF_FPKG_P2_CLEAR_TAG;
@@ -145,7 +148,7 @@
  }
  
  /*
-@@ -2735,6 +2763,83 @@
+@@ -2735,39 +2764,149 @@
   * reloads r12, skips the handle free, unlocks SblPfs:sx, checks the canary and
   * returns ebx, so nothing between the lock and the resume needs undoing.
   */
@@ -229,7 +232,85 @@
  static uint64_t fpkg_p2_emulate_clear_key(uint64_t* regs,
                                            struct kstuff_fpkg_scope* scope,
                                            uint64_t td)
-@@ -2776,6 +2881,8 @@
+ {
+-    // Only the synthetic pair misses the key tree; any real pair is ClearKey's to handle.
+-    if(regs[R14] != FPKG_PFS_PLAINTEXT_XTS_HANDLE
+-    || regs[R15] != FPKG_PFS_PLAINTEXT_CMAC_HANDLE)
++    const struct fpkg_firmware_profile* abi = get_fpkg_profile();
++    uint32_t xts = (uint32_t)regs[R14];
++    uint32_t cmac = (uint32_t)regs[R15];
++    int synthetic = xts == FPKG_PFS_PLAINTEXT_XTS_HANDLE
++                 && cmac == FPKG_PFS_PLAINTEXT_CMAC_HANDLE;
++    int fake_xts = HANDLE_TO_IDX(xts);
++    int fake_cmac = HANDLE_TO_IDX(cmac);
++    int legacy_fake = 0;
++    if(!synthetic && fake_xts >= 0 && fake_cmac >= 0 && fake_xts != fake_cmac)
+     {
++        uint8_t probe_key[32];
++        legacy_fake = get_fake_key(fake_xts, probe_key)
++                   && get_fake_key(fake_cmac, probe_key);
++    }
++    // Only the synthetic pair and our legacy fake-key pair miss the kernel key tree; real pairs stay stock.
++    if(!synthetic && !legacy_fake)
++    {
+         __atomic_fetch_add(&shared_area.p2_clear.stock, 1, __ATOMIC_RELAXED);
+         return 0;
+     }
+-    const struct fpkg_firmware_profile* abi = get_fpkg_profile();
+     uint64_t handle;
+     if(!abi || regs[RBP] - regs[RSP] != FPKG_P2_CLEAR_FRAME
+     || kpeek64_checked(regs[RBP] + FPKG_P2_CLEAR_HANDLE, &handle)
+     || handle != UINT64_MAX)
+         return FPKG_P2_FAIL_CLEAR_FRAME;
+     uint64_t failure = 0;
+-    // FD/FC are never in the tree, so -2 would fail the unmount forever even after the count was lost (e.g. kstuff reloaded).
+-    if(release_fpkg_plaintext_key_pair(NULL, NULL))
+-        forget_current_fpkg_plaintext_key_pair();
++    if(synthetic)
++    {
++        // FD/FC are never in the tree, so -2 would fail the unmount forever even after the count was lost (e.g. kstuff reloaded).
++        if(release_fpkg_plaintext_key_pair(NULL, NULL))
++            forget_current_fpkg_plaintext_key_pair();
++        else
++            failure = FPKG_P2_FAIL_CLEAR_UNTRACKED;
++    }
+     else
+-        failure = FPKG_P2_FAIL_CLEAR_UNTRACKED;
++    {
++        if(!claim_fake_key(fake_xts))
++            failure = FPKG_P2_FAIL_CLEAR_UNTRACKED;
++        else if(!claim_fake_key(fake_cmac))
++        {
++            restore_claimed_fake_key(fake_xts);
++            failure = FPKG_P2_FAIL_CLEAR_UNTRACKED;
++        }
++        else
++        {
++            release_claimed_fake_key(fake_xts);
++            release_claimed_fake_key(fake_cmac);
++        }
++    }
+     regs[abi->clear_result_reg] = 0;
+     regs[RIP] = (uint64_t)fpkg_pfs_clear_key_missing + abi->clear_resume_delta;
+     METRIC_INC(clear_key_emulated);
+     observe_current_syscall_emulated();
+     __atomic_fetch_add(&shared_area.p2_clear.emulated, 1, __ATOMIC_RELAXED);
+-    // The synthetic pair was this syscall's only SblPfs:sx target, so the poison stops here instead of at syscall exit.
++    // ClearKey was this syscall's only SblPfs:sx target, so the poison stops here instead of at syscall exit.
+     fpkg_p2_disarm_scope(scope, FPKG_P2_LOCK_SBL);
+-    uint64_t cleanup = fpkg_p2_plant_cleanup(regs, td);
+-    if(cleanup)
+-        fpkg_p2_cleanup_fail(cleanup);
++    if(synthetic)
++    {
++        uint64_t cleanup = fpkg_p2_plant_cleanup(regs, td);
++        if(cleanup)
++            fpkg_p2_cleanup_fail(cleanup);
++    }
+     return failure;
+ }
+ 
+@@ -2776,6 +2915,8 @@
  {
      if(tag == KSTUFF_FPKG_P2_TAG)
          return fpkg_p2_lock_return();
@@ -238,7 +319,7 @@
      if(tag == KSTUFF_FPKG_P2_CLEAR_TAG)
          return fpkg_p2_clear_lock_return();
      if(tag == (KSTUFF_FPKG_P2_IDX_TAG | FPKG_P2_IDX_XTS))
-@@ -2815,6 +2922,18 @@
+@@ -2815,6 +2956,18 @@
                                                       &expected, 0, 0,
                                                       __ATOMIC_ACQ_REL,
                                                       __ATOMIC_ACQUIRE);
@@ -257,7 +338,7 @@
      if(tag == KSTUFF_FPKG_P2_CLEAR_TAG)
      {
          uint64_t failure = owned ? fpkg_p2_emulate_clear_key(regs, scope, td)
-@@ -2882,13 +3001,22 @@
+@@ -2882,23 +3035,33 @@
  #if KSTUFF_KELF_NO_TF
      // A DR write raises #SX on 14.xx, so the only per-syscall work left is arming the lock poisons (nmount) or re-reserving indices (unmount).
  #if KSTUFF_FPKG_P2
@@ -283,8 +364,22 @@
 +                fpkg_p2_release_scope(scope);
 +        }
      }
-     else if(is_fpkg)
+-    else if(is_fpkg)
++    else
      {
+         struct kstuff_fpkg_scope* scope = fpkg_p2_current_scope();
+         uint64_t exit_flags = 0;
+-        // Every FPKG unmount is armed, not just tracked pairs, so ClearKey's -2 on FD/FC cannot start a retry storm after a lost count; unmount never needs "kms".
++        // Every FPKG/GAME unmount is armed, so ClearKey's error on FD/FC or legacy fake keys cannot fail the unmount; unmount never needs "kms".
+         if(fpkg_p2_arm(scope, FPKG_P2_LOCK_SBL))
+             exit_flags |= SYSCALL_EXIT_FPKG_P2_DISARM;
+         // Stock cleanup_a53io_pkg_keys may put 0xfe/0xff back into the allocator, so take them again once the unmount is done.
+-        if(__atomic_load_n(&shared_area.gp_probe.idx_reserved,
++        if(is_fpkg
++        && __atomic_load_n(&shared_area.gp_probe.idx_reserved,
+                            __ATOMIC_ACQUIRE))
+             exit_flags |= SYSCALL_EXIT_FPKG_P2_RESERVE;
+         if(exit_flags && start_syscall_with_exit_hook(regs, exit_flags)
 --- a/src/uelf/shared_area.h
 +++ b/src/uelf/shared_area.h
 @@ -87,6 +87,8 @@
