@@ -2,25 +2,45 @@
 
 `kstuff-ng-14.10-notf-fpkgp2.elf` is a prebuilt experimental kstuff-ng payload
 for PS5 14.10, built from the `mja00/kstuff-ng` branch `feat/14.00-no-tf`
-(commit `ceb9959`) with:
+(commit `1b4e0d9`) with:
 
 ```sh
 make -j"$(nproc)" \
   KSTUFF_KELF_NO_TF=1 \
   FPKG_FW_14_PLUS=1 \
-  KSTUFF_FPKG_P2=1
+  KSTUFF_FPKG_P2=1 \
+  KSTUFF_FSELF_P3=1
 ```
 
 It is loaded by the standalone TLG-Tile offline page after AniketosHEN starts.
 It implements the no-TF 14.xx startup path (avoiding ring-0 single-step/debug
-registers) and the experimental P2 FPKG `verifyImage` hook. This is an
-experimental payload: no-TF mode intentionally omits the normal
-debug-register/crypto hooks, so full upstream kstuff feature parity is not
-claimed.
+registers), the P2 FPKG `verifyImage`/`verifySuperBlock` hooks, P3 FSELF
+hooks, and the no-TF crypt singleton hook used for fake-key FPKG crypto.
+
+This payload keeps the 16 KiB shared-area layout required by the P2/P3 hooks
+(`KSTUFF_FPKG_P2` / `KSTUFF_FSELF_P3`); an 8 KiB shared-area build is not
+compatible with those hooks.
+
+On a retail PS5 running 14.10, this build boots, applies the ShellCore and
+FPKG patches, and launched an installed FPKGi fake package (`PKGI13337`) with
+the fake-key PFS crypto path emulated. It remains experimental: full upstream
+kstuff feature parity and compatibility with every title are not claimed.
+
+Local fixes on top of upstream `1b4e0d9` (included as
+`kstuff-14.10-no-tf-local-fixes.patch` in this directory):
+
+- port the GAME_MOUNT `verifySuperBlock` P2 lock-return hook so fake-package
+  game mounts can derive and register fake keys;
+- re-enable the crypt singleton `#GP` poison under no-TF mode now that the
+  ret-terminated CR0/FPU chain is available;
+- retry the ShellCore wrapper `mmap` when the first remote syscall fails.
+
+SHA-256: `07a5c5e82878461f3aa91a46457f4c879ea43cc206c33b15c0dd8287baf3fe5d`
+(also recorded in `kstuff-ng-14.10-notf-fpkgp2.elf.sha256`).
 
 Upstream project: <https://github.com/EchoStretch/kstuff-ng>  
 Experiment branch: <https://github.com/mja00/kstuff-ng/tree/feat/14.00-no-tf>
 
 License: GPL-3.0 (see `LICENSE` in this directory). The corresponding source
-is available from the upstream branch above; build fixes/notes are documented
-in the docs-only PR to `mja00/kstuff-ng`.
+is the upstream branch at the commit above plus the included local-fixes patch;
+build with the flags shown above.

@@ -200,8 +200,11 @@ page/chain and does not start the host or DNS). This is **offline reload**, not
 automatic cold-boot execution — you still tap the tile after each cold boot.
 
 The no-TF kstuff payload is experimental: it avoids the 14.xx ring-0 `#DB`
-path and installs the FPKG patch on 14.10, but does not provide full parity
-with normal upstream kstuff feature set. See `artifacts/kstuff/README.md`.
+path, includes the P2/P3 lock-poison hooks and fake-key FPKG crypto emulation,
+and has been used to launch an installed FPKGi fake package on retail 14.10.
+It uses the 16 KiB shared-area layout required by those hooks and does not
+provide full parity with the normal upstream kstuff feature set. See
+`artifacts/kstuff/README.md`.
 
 ### Controlled DNS for FPKGi / package catalogs (stay off PSN)
 
