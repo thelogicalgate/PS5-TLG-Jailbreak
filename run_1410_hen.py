@@ -360,13 +360,18 @@ class Runner:
         try:
             r = subprocess.run([sys.executable, '-I', str(MERGE / 'cn.py'), 'ping'],
                                cwd=str(WORK), stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, text=True, timeout=timeout)
-        except Exception:
+                               stderr=subprocess.STDOUT, text=True,
+                               encoding='utf-8', errors='replace', timeout=timeout)
+        except Exception as e:
+            say('WARN: console ping failed to run: %s' % e)
             return None
+        lines = (r.stdout or '').strip().splitlines()
         if r.returncode != 0:
+            say('WARN: console ping rc=%s%s' % (r.returncode, (': ' + lines[-1][:200]) if lines else ''))
             return None
         m = PONG_RE.search(r.stdout or '')
         if not m:
+            say('WARN: console ping answered without PONG%s' % ((': ' + lines[-1][:200]) if lines else ''))
             return None
         return {'tag': m.group(1), 'run': m.group(2), 'text': (r.stdout or '').strip()}
 
@@ -597,6 +602,44 @@ class Runner:
                 pids.append((pid, cmd))
         return pids
 
+    def pid_alive(self, pid):
+        if os.name == 'nt':
+            import ctypes
+            SYNCHRONIZE = 0x00100000
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            h = ctypes.windll.kernel32.OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+            if not h:
+                return False
+            try:
+                code = ctypes.c_ulong(0)
+                if not ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code)):
+                    return False
+                return code.value == 259  # STILL_ACTIVE
+            finally:
+                ctypes.windll.kernel32.CloseHandle(h)
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
+
+    def terminate_pid(self, pid, force=False):
+        if os.name == 'nt':
+            import ctypes
+            PROCESS_TERMINATE = 0x0001
+            h = ctypes.windll.kernel32.OpenProcess(PROCESS_TERMINATE, False, int(pid))
+            if not h:
+                return False
+            try:
+                return bool(ctypes.windll.kernel32.TerminateProcess(h, 1 if force else 0))
+            finally:
+                ctypes.windll.kernel32.CloseHandle(h)
+        try:
+            os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)
+            return True
+        except OSError:
+            return False
+
     def stop_host_dns(self):
         """Stop the repo's host.py and fakedns.py processes."""
         targets = []
@@ -613,31 +656,16 @@ class Runner:
             return
         say('STEP: Stopping host.py + fakedns.py...')
         for pid in targets:
-            try:
-                os.kill(pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            except Exception:
-                pass
+            self.terminate_pid(pid, False)
         deadline = time.time() + 2.0
         alive = list(targets)
         while time.time() < deadline:
-            still = []
-            for pid in alive:
-                try:
-                    os.kill(pid, 0)
-                    still.append(pid)
-                except OSError:
-                    pass
-            alive = still
+            alive = [pid for pid in alive if self.pid_alive(pid)]
             if not alive:
                 break
             time.sleep(0.1)
         for pid in alive:
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except Exception:
-                pass
+            self.terminate_pid(pid, True)
         for proc in (self.dns_proc, self.host_proc):
             if proc is None:
                 continue

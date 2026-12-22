@@ -178,7 +178,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def seen(self):
         # what the chains reported; a new answer per request, never cached
-        body = ("window.__ps5seen_data=" + json.dumps(K.seen(), sort_keys=True) + ";").encode("utf-8")
+        body = ("window.__TLG_HEN_FAST=true;window.__ps5seen_data=" + json.dumps(K.seen(), sort_keys=True) + ";").encode("utf-8")
         self.send_response(200)
         self.send_header("Content-type", "application/javascript")
         self.send_header("Content-Length", str(len(body)))

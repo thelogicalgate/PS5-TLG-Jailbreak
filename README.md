@@ -134,12 +134,13 @@ python run_1410_hen.py --host-ip 192.168.1.50 --page-timeout 1800
 Runs the same chain without WSL or Docker. The runner replaces the POSIX-only
 bits transparently: `/tmp/v19` is created as a directory junction (`mklink /J`)
 instead of a symlink, process detection goes through `Get-CimInstance
-Win32_Process` instead of `pgrep`, and the fake DNS binds to the specific host
-LAN IP (not `0.0.0.0`) so it coexists with Windows services that keep
-`UDP 0.0.0.0:53` reserved (ICS / Internet Connection Sharing). Open PowerShell
-as Administrator for the privileged ports (TCP 443, TCP 8444, UDP 53); make
-sure Windows Firewall allows them on your LAN profile and nothing else owns
-UDP 53.
+Win32_Process` instead of `pgrep`, `cn.py` falls back to `msvcrt.locking` and
+retries command-file replacement on Windows, and the fake DNS binds to the
+specific host LAN IP (not `0.0.0.0`) so it coexists with Windows services that
+keep `UDP 0.0.0.0:53` reserved (ICS / Internet Connection Sharing). Open
+PowerShell as Administrator for the privileged ports (TCP 443, TCP 8444,
+UDP 53); make sure Windows Firewall allows them on your LAN profile and nothing
+else owns UDP 53.
 
 Useful options:
 
@@ -176,7 +177,14 @@ reach kernel R/W and then a later reload in the same browser process can still
 stop at `CAL_ADD_TABLE_REPLACED` (the sprayed string and fake font table no
 longer line up). For another attempt, fully close the User's Guide app and
 reopen it (not just reload); if the fresh page still fails, reboot the console
-and open User's Guide again.
+and open User's Guide again. Do not convert line endings or otherwise rewrite
+files under `document/en/ps5/`: the served byte sizes are part of that heap
+layout.
+
+The hosted Guide payload runs in HEN quick mode (advertised by `host.py` via
+`window.__TLG_HEN_FAST`): after the initial copy/channel/shield trial pages
+settle, it jumps straight to the console page (scenario 44 run 360) instead of
+walking the internal research scenario battery.
 
 ### Offline home-screen tile (untethered after install)
 

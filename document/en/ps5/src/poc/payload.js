@@ -640,13 +640,12 @@ function scn_reopen() {
 function scn_reopen_live() { // v19j: the pairs scn_reopen opened that no page has closed again
   return String(cand_ls_get(L_SCN_REOPEN) || '').split(',').filter((t) => t !== '' && t !== '1');
 }
-
-// the run this page does: the one the page before could not start, else
-// the first run not finished or abandoned; null when all are
+// the run this page does: the one the page before could not start, else the first run not finished or abandoned; null when all are
 function scn_next(seen) {
   const prev = scn_previous(seen);
   if (prev && prev.again) return prev;
-  const hostLines = []; // v17c: the host's settle line of EVERY scenario this loop closes on its way. While SCN_HOST_SETTLE held 31 alone the line of the scenario planned was the only one there was; with 30, 31 and 32 on the list a line was lost whenever the loop closed 30 or 31 and went on to plan another scenario (the run was closed all the same — only the report of it did not reach the host)
+  if (globalThis.__TLG_HEN_FAST === true) return { s: 44, r: 360, again: false, prev: prev ? prev.prev : '' }; // HEN quick mode: skip the 416-page research battery
+  const hostLines = []; // v17c: host's settle line of every scenario this loop closes, kept all the way
     scn_reopen(); // v19j: once per console storage, BEFORE fin is counted — a run opened again is planned by this same load
   for (let s = 0; s < SCN_RUNS.length; s++) {
     if (SCN_ON_WORD.includes(s)) continue; // v17: on the owner's word only — never planned, no page of its own, no run key touched
@@ -3058,7 +3057,8 @@ function cand_plan(battery) {
   if (seen) for (const i of seen.have.concat(seen.bad)) have.add(i);
   const todo = [];
   for (let i = 2; i < size; i++) if (!skip.has(i) && !lethal.has(i) && !have.has(i)) todo.push(i);
-  const plan = todo.slice(0, per);
+  const hen = globalThis.__TLG_HEN_FAST === true, henSettled = hen && k === 'on' && shield === 'on' && seen;
+  const plan = henSettled ? [] : todo.slice(0, per);
 
   // v10: the survey has nothing left and the channel and the shield are
   // settled — this page runs one run of a scenario instead
@@ -3066,7 +3066,7 @@ function cand_plan(battery) {
   if (cand_ls_get(L_GATE) === '-' && scn_pairs(L_SCN_DONE, 11).length + scn_pairs(L_SCN_DEAD, 11).length >= SCN_RUNS[11]) {
     for (let r = 0; r < SCN_RUNS[12]; r++) scn_add(L_SCN_SKIP, 12, r);
   }
-  const unstub = plan.length === 0 && k === 'on' && shield === 'on' && seen ? scn_unstub() : ''; // v17c: before anything is planned — the stub runs of batch #20 are forgotten once per console storage
+  const unstub = !hen && plan.length === 0 && k === 'on' && shield === 'on' && seen ? scn_unstub() : ''; // v17c: before anything is planned — the stub runs of batch #20 are forgotten once per console storage
   const scn = plan.length === 0 && k === 'on' && shield === 'on' && seen ? scn_next(seen) : null;
   const run = [];
   for (const i of plan) run.push({ index: i, c: T[i] });

@@ -17,7 +17,15 @@
 #   Every command and its answer is appended to /tmp/v19/work/console/console-<date>.log as one JSON line each (the record of a session).
 #   Exit codes: 0 answered; 2 the page answered with an error; 3 no session answered; 4 the shell could not send.
 import argparse, json, os, re, sys, time
-import fcntl
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
 # realpath: this module is loaded through the /tmp/v19 symlink by kwalk.py
 PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..', '..'))
 LOG = PROJ + '/host.log'
@@ -103,7 +111,19 @@ def put_cmd(text):
     tmp = CMD + '.tmp'
     with open(tmp, 'w', encoding='utf8') as f:
         f.write(text)
-    os.replace(tmp, CMD)
+        f.flush()
+    last = None
+    for _ in range(100):
+        try:
+            os.replace(tmp, CMD)
+            last = None
+            break
+        except PermissionError as e:
+            # Windows refuses replace while the browser/host still has cn.js open
+            last = e
+            time.sleep(0.05)
+    if last is not None:
+        raise last
     assert open(CMD, encoding='utf8').read() == text, 'the command file does not read back as written'
 
 
@@ -126,19 +146,51 @@ def console_now():
     return int(newest.group(4)) + int(newest.group(3)) + age
 
 
+class _FileLock:
+    def __init__(self, path):
+        self.path = path
+        self.f = None
+
+    def __enter__(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        self.f = open(self.path, 'a+')
+        if fcntl is not None:
+            fcntl.flock(self.f.fileno(), fcntl.LOCK_EX)
+        elif os.name == 'nt':
+            import msvcrt
+            self.f.seek(0, os.SEEK_END)
+            if self.f.tell() == 0:
+                self.f.write('\0')
+                self.f.flush()
+            self.f.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.05)
+        return self.f
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            if fcntl is not None:
+                fcntl.flock(self.f.fileno(), fcntl.LOCK_UN)
+            elif os.name == 'nt':
+                import msvcrt
+                self.f.seek(0)
+                msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
+        finally:
+            self.f.close()
+        return False
+
+
 def send(fn_src, timeout=15.0, label='', quiet=False):
     """writes zkOCmd(id, expiry, fn) into the command file and waits for the answer; returns the answer object, or raises SystemExit.
        ONLY ONE DRIVER SPEAKS AT A TIME (seen on the console 2026-12-18 17:28: two drivers wrote the one command file within one
-       poll, the first command was overwritten before the page polled it, and its driver waited a minute): an exclusive flock on
+       poll, the first command was overwritten before the page polled it, and its driver waited a minute): an exclusive lock on
        work/console/send.lock is held from the id to the answer; a second driver waits for it."""
-    os.makedirs(CDIR, exist_ok=True)
-    lock = open(CDIR + '/send.lock', 'a')
-    fcntl.flock(lock, fcntl.LOCK_EX)
-    try:
+    with _FileLock(CDIR + '/send.lock'):
         return send_locked(fn_src, timeout, label, quiet)
-    finally:
-        fcntl.flock(lock, fcntl.LOCK_UN)
-        lock.close()
 
 
 def send_locked(fn_src, timeout=15.0, label='', quiet=False):

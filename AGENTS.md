@@ -112,6 +112,9 @@ python3 run_1410_hen.py --page-timeout 1800
 ```
 
 - The normal run takes roughly 9–10 minutes and waits for a fresh Guide page.
+- The hosted Guide page uses HEN quick mode: after the initial copy/channel/
+  shield trials settle, it jumps directly to the console page instead of
+  walking the research scenario battery.
 - Do not start another copy if it appears to be waiting.
 - Do not touch the console while it is working.
 - Output is intentionally high-level only: steps, `[OK]` lines, current time,
