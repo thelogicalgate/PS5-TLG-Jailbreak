@@ -157,6 +157,9 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    int replicated_users = tile_browser_cache_replicate();
+    tlg_log_write("tile: browser cache replicated to %d other user profile(s)",
+                  replicated_users);
     tlg_log_write("tile: ready; tile registered and offline cache saved");
     publish_ready("ready", "ok", registered, 1, bootstrapper);
     tile_notify("TLG's Jailbreak tile ready");
