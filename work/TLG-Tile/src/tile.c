@@ -6,6 +6,7 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <ps5/kernel.h>
 #include <stdint.h>
@@ -388,4 +389,229 @@ void tile_browser_cache_repair(void)
         }
     }
     closedir(home);
+}
+
+static int read_cache_file(const char *path, unsigned char **out, size_t *out_len,
+                           struct stat *st_out)
+{
+    int fd = open(path, O_RDONLY | O_NOFOLLOW);
+    if (fd < 0)
+        return -1;
+
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 ||
+        (uint64_t)st.st_size > 64U * 1024U * 1024U) {
+        close(fd);
+        return -1;
+    }
+
+    size_t len = (size_t)st.st_size;
+    unsigned char *buf = len ? malloc(len) : NULL;
+    if (len && !buf) {
+        close(fd);
+        return -1;
+    }
+
+    size_t off = 0;
+    while (off < len) {
+        ssize_t n = read(fd, buf + off, len - off);
+        if (n < 0 && errno == EINTR)
+            continue;
+        if (n <= 0) {
+            free(buf);
+            close(fd);
+            return -1;
+        }
+        off += (size_t)n;
+    }
+    close(fd);
+    *out = buf;
+    *out_len = len;
+    if (st_out)
+        *st_out = st;
+    return 0;
+}
+
+static int copy_cache_file(const char *src, const char *dst,
+                           const struct stat *owner)
+{
+    unsigned char *buf = NULL;
+    size_t len = 0;
+    struct stat src_st;
+    if (read_cache_file(src, &buf, &len, &src_st) != 0)
+        return -1;
+
+    int fd = open(dst, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW,
+                  src_st.st_mode & 0777);
+    int saved_errno = errno;
+    int rc = 0;
+    if (fd < 0) {
+        rc = -1;
+    } else {
+        size_t off = 0;
+        while (off < len) {
+            ssize_t n = write(fd, buf + off, len - off);
+            if (n < 0 && errno == EINTR)
+                continue;
+            if (n <= 0) {
+                rc = -1;
+                break;
+            }
+            off += (size_t)n;
+        }
+        if (rc == 0 && fsync(fd) != 0)
+            rc = -1;
+        if (close(fd) != 0)
+            rc = -1;
+        saved_errno = errno;
+    }
+    free(buf);
+    if (rc != 0) {
+        struct stat dir_st;
+        char dir[TLG_MAX_PATH];
+        tlg_copy_str(dir, sizeof(dir), dst);
+        char *slash = strrchr(dir, '/');
+        if (slash && slash != dir)
+            *slash = '\0';
+        if (lstat(dir, &dir_st) == 0) {
+            struct stat dst_st;
+            if (lstat(dst, &dst_st) == 0) {
+                tlg_log_write("tile: copy detail euid=%u dir uid=%u gid=%u mode=%o dst uid=%u gid=%u mode=%o size=%lld dst=%s errno=%d",
+                              (unsigned)geteuid(), (unsigned)dir_st.st_uid,
+                              (unsigned)dir_st.st_gid, (unsigned)(dir_st.st_mode & 07777),
+                              (unsigned)dst_st.st_uid, (unsigned)dst_st.st_gid,
+                              (unsigned)(dst_st.st_mode & 07777),
+                              (long long)dst_st.st_size, dst, saved_errno);
+            } else {
+                tlg_log_write("tile: copy detail euid=%u dir uid=%u gid=%u mode=%o dst missing dst=%s errno=%d dst_errno=%d",
+                              (unsigned)geteuid(), (unsigned)dir_st.st_uid,
+                              (unsigned)dir_st.st_gid, (unsigned)(dir_st.st_mode & 07777),
+                              dst, saved_errno, errno);
+            }
+        } else {
+            tlg_log_write("tile: copy detail euid=%u dir=%s missing errno=%d",
+                          (unsigned)geteuid(), dir, saved_errno);
+        }
+        errno = saved_errno;
+        return -1;
+    }
+    if (owner && lchown(dst, owner->st_uid, owner->st_gid) != 0)
+        tlg_log_write("tile: cache file ownership warning %s (errno %d)", dst, errno);
+    return 0;
+}
+
+int tile_browser_cache_replicate(void)
+{
+    static const char *const webkit_files[] = {
+        "ApplicationCache.db",
+        "ApplicationCache.db-wal",
+        "ApplicationCache.db-shm",
+        "ApplicationCache.db-journal",
+    };
+
+    char source_shell[TLG_MAX_PATH] = {0};
+    time_t source_mtime = 0;
+    int source_found = 0;
+
+    DIR *home = opendir("/user/home");
+    if (!home) {
+        tlg_log_write("tile: no /user/home for cache replication (errno %d)", errno);
+        return 0;
+    }
+
+    struct dirent *entry;
+    while ((entry = readdir(home)) != NULL) {
+        if (!user_dir_name_ok(entry->d_name))
+            continue;
+
+        char shell[TLG_MAX_PATH];
+        snprintf(shell, sizeof(shell), "/user/home/%s/webkit/shell", entry->d_name);
+        struct stat owner;
+        if (browser_owner_for(shell, &owner) != 0)
+            continue;
+
+        for (size_t i = 0; i < sizeof(webkit_files) / sizeof(webkit_files[0]); i++) {
+            char path[TLG_MAX_PATH];
+            snprintf(path, sizeof(path), "%s/appcache/%s", shell, webkit_files[i]);
+            struct stat st;
+            if (lstat(path, &st) != 0 || !S_ISREG(st.st_mode))
+                continue;
+            if (!source_found || st.st_mtime > source_mtime) {
+                tlg_copy_str(source_shell, sizeof(source_shell), shell);
+                source_mtime = st.st_mtime;
+                source_found = 1;
+            }
+        }
+    }
+    closedir(home);
+
+    if (!source_found) {
+        tlg_log_write("tile: no seeded browser cache found to replicate");
+        return 0;
+    }
+
+    int copied_users = 0;
+    home = opendir("/user/home");
+    if (!home)
+        return 0;
+
+    while ((entry = readdir(home)) != NULL) {
+        if (!user_dir_name_ok(entry->d_name))
+            continue;
+
+        char shell[TLG_MAX_PATH];
+        snprintf(shell, sizeof(shell), "/user/home/%s/webkit/shell", entry->d_name);
+        if (strcmp(shell, source_shell) == 0)
+            continue;
+
+        struct stat owner;
+        if (browser_owner_for(shell, &owner) != 0)
+            continue;
+
+        char appcache_dir[TLG_MAX_PATH];
+        snprintf(appcache_dir, sizeof(appcache_dir), "%s/appcache", shell);
+        if (!tlg_is_dir(appcache_dir) &&
+            tlg_make_dirs(appcache_dir, 0755) != 0) {
+            tlg_log_write("tile: cache directory create failed %s (errno %d)",
+                          appcache_dir, errno);
+            continue;
+        }
+        if (lchown(appcache_dir, owner.st_uid, owner.st_gid) != 0) {
+            tlg_log_write("tile: cache directory ownership warning %s (errno %d)",
+                          appcache_dir, errno);
+        }
+        if (chmod(appcache_dir, 0777) != 0) {
+            tlg_log_write("tile: cache directory permission failed %s (errno %d)",
+                          appcache_dir, errno);
+            continue;
+        }
+
+        int copied = 0;
+        for (size_t i = 0; i < sizeof(webkit_files) / sizeof(webkit_files[0]); i++) {
+            char src[TLG_MAX_PATH];
+            char dst[TLG_MAX_PATH];
+            snprintf(src, sizeof(src), "%s/appcache/%s", source_shell, webkit_files[i]);
+            snprintf(dst, sizeof(dst), "%s/appcache/%s", shell, webkit_files[i]);
+
+            struct stat src_st;
+            if (lstat(src, &src_st) != 0 || !S_ISREG(src_st.st_mode))
+                continue;
+            struct stat dst_st;
+            if (lstat(dst, &dst_st) == 0 && S_ISREG(dst_st.st_mode) &&
+                dst_st.st_size == src_st.st_size && dst_st.st_mtime >= src_st.st_mtime)
+                continue;
+            if (copy_cache_file(src, dst, &owner) == 0)
+                copied = 1;
+            else
+                tlg_log_write("tile: cache copy failed %s -> %s (errno %d)",
+                              src, dst, errno);
+        }
+        (void)chmod(appcache_dir, 0755);
+        if (copied) {
+            copied_users++;
+            tlg_log_write("tile: replicated browser AppCache to user %s", entry->d_name);
+        }
+    }
+    closedir(home);
+    return copied_users;
 }
