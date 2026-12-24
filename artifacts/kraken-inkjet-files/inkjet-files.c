@@ -18,6 +18,7 @@
 #include <errno.h>
 #include <netinet/in.h>
 #include <signal.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -64,13 +65,7 @@ int sceAppInstUtilAppUnInstall(const char *title_id, void *unknown1, void *unkno
 int sceAppInstUtilAppExists(const char *title_id, uint8_t *exists);
 typedef int (*install_title_dir_fn)(const char *title_id, const char *dir, void *unknown);
 
-static const uint8_t icon_param_json[] = {
-#embed "icon/param.json"
-};
-
-static const uint8_t icon_png[] = {
-#embed "icon/icon0.png"
-};
+#include "icon_data.h"
 
 static int send_all(int fd, const void *data, size_t len) {
   const char *p = data;
@@ -672,6 +667,149 @@ static int handle(int fd) {
   return 0;
 }
 
+
+// ---- Local HTTP status bridge on TCP 9050 (offline Kraken / Inkjet deck) ----
+#define BRIDGE_PORT 9050
+
+static int file_exists(const char *path) {
+  struct stat st;
+  return stat(path, &st) == 0;
+}
+
+static int http_reply_full(int fd, const char *status, const char *ctype, const char *body) {
+  size_t len = strlen(body);
+  char header[512];
+  int n = snprintf(header, sizeof(header),
+                   "HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %zu\r\n"
+                   "Access-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n"
+                   "Connection: close\r\n\r\n",
+                   status, ctype, len);
+  if (n <= 0 || (size_t)n >= sizeof(header)) return -1;
+  if (send_all(fd, header, (size_t)n)) return -1;
+  return send_all(fd, body, len);
+}
+
+static void http_packages(int fd) {
+  static const struct { const char *id; const char *target; const char *check; } pkgs[] = {
+    {"prospero-store", "/data/homebrew/PPSA99000", "/data/homebrew/PPSA99000/eboot.bin"},
+    {"retroarch", "/data/homebrew/PPSA99169", "/data/homebrew/PPSA99169/eboot.bin"},
+    {"recompstore-app", "/data/homebrew/PPSA92000", "/data/homebrew/PPSA92000/eboot.bin"},
+    {"eglantineps5", "/data/homebrew/PPSA98515", "/data/homebrew/PPSA98515/eboot.bin"},
+    {"mariachii", "/data/homebrew/PPSA99021", "/data/homebrew/PPSA99021/eboot.bin"},
+    {"orbit-store-app", "/data/homebrew/PPSA99177.ffpkg", "/data/homebrew/PPSA99177.ffpkg"},
+  };
+  const char *cursor = "{\"ok\":true,\"packages\":{";
+  char *out = malloc(8192);
+  if (!out) return;
+  size_t used = (size_t)snprintf(out, 8192, "%s", cursor);
+  for (size_t i = 0; i < sizeof(pkgs) / sizeof(pkgs[0]); i++) {
+    used += (size_t)snprintf(out + used, 8192 - used, "%s\"%s\":{\"installed\":%s,\"target\":\"%s\"}",
+                             i ? "," : "", pkgs[i].id,
+                             file_exists(pkgs[i].check) ? "true" : "false", pkgs[i].target);
+    if (used >= 8192) break;
+  }
+  snprintf(out + used, 8192 - used, "}}");
+  http_reply_full(fd, "200 OK", "application/json", out);
+  free(out);
+}
+
+static void http_saved(int fd) {
+  DIR *dir = opendir(PAYLOAD_DIR);
+  if (!dir) {
+    http_reply_full(fd, "200 OK", "application/json", "{\"ok\":true,\"files\":[]}");
+    return;
+  }
+  char *out = malloc(65536);
+  if (!out) { closedir(dir); return; }
+  size_t used = (size_t)snprintf(out, 65536, "{\"ok\":true,\"files\":[");
+  struct dirent *entry;
+  int first = 1;
+  while ((entry = readdir(dir))) {
+    if (entry->d_name[0] == '.' || !valid_name(entry->d_name)) continue;
+    size_t len = strlen(entry->d_name);
+    if (len < 5 || strcmp(entry->d_name + len - 4, ".elf")) continue;
+    char path[512], hex[65];
+    uint64_t size = 0;
+    path_of(path, sizeof(path), entry->d_name);
+    if (hash_file(path, hex, &size)) continue;
+    char id[96];
+    snprintf(id, sizeof(id), "%s", entry->d_name);
+    char *at = strchr(id, '@');
+    if (at) *at = 0;
+    else { size_t il = strlen(id); if (il > 4) id[il - 4] = 0; }
+    if (used + 512 >= 65536) break;
+    used += (size_t)snprintf(out + used, 65536 - used,
+                             "%s{\"name\":\"%s\",\"size\":%llu,\"sha256\":\"%s\",\"id\":\"%s\",\"version\":\"local\"}",
+                             first ? "" : ",", entry->d_name,
+                             (unsigned long long)size, hex, id);
+    first = 0;
+  }
+  closedir(dir);
+  snprintf(out + used, 65536 - used, "]}");
+  http_reply_full(fd, "200 OK", "application/json", out);
+  free(out);
+}
+
+static void http_icon(int fd) {
+  char body[128];
+  snprintf(body, sizeof(body), "{\"ok\":true,\"state\":\"%s\"}",
+           file_exists(ICON_PARAM_PATH) ? "installed" : "not installed");
+  http_reply_full(fd, "200 OK", "application/json", body);
+}
+
+static void handle_http(int fd) {
+  char req[2048];
+  size_t used = 0;
+  struct timeval tv = {.tv_sec = 5};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+  while (used + 1 < sizeof(req)) {
+    ssize_t n = recv(fd, req + used, sizeof(req) - 1 - used, 0);
+    if (n <= 0) break;
+    used += (size_t)n;
+    req[used] = 0;
+    if (strstr(req, "\r\n\r\n")) break;
+  }
+  if (used == 0) return;
+  char method[8] = "", target[512] = "";
+  if (sscanf(req, "%7s %511s", method, target) != 2 || strcmp(method, "GET")) {
+    http_reply_full(fd, "405 Method Not Allowed", "application/json", "{\"ok\":false}");
+    return;
+  }
+  char *q = strchr(target, '?');
+  if (q) *q = 0;
+  if (!strcmp(target, "/health")) http_reply_full(fd, "200 OK", "application/json", "{\"ok\":true}");
+  else if (!strcmp(target, "/packages")) http_packages(fd);
+  else if (!strcmp(target, "/saved")) http_saved(fd);
+  else if (!strcmp(target, "/icon")) http_icon(fd);
+  else http_reply_full(fd, "404 Not Found", "application/json", "{\"ok\":false}");
+}
+
+static void *http_thread(void *arg) {
+  (void)arg;
+  int server = socket(AF_INET, SOCK_STREAM, 0);
+  if (server < 0) return NULL;
+  int on = 1;
+  setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
+  struct sockaddr_in addr;
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  addr.sin_port = htons(BRIDGE_PORT);
+  if (bind(server, (struct sockaddr *)&addr, sizeof(addr)) || listen(server, 8)) {
+    close(server);
+    return NULL;
+  }
+  printf("[inkjet-files] HTTP bridge ready on port %d\n", BRIDGE_PORT);
+  for (;;) {
+    int fd = accept(server, NULL, NULL);
+    if (fd < 0) continue;
+    handle_http(fd);
+    close(fd);
+  }
+  return NULL;
+}
+
 int main(void) {
   setvbuf(stdout, NULL, _IONBF, 0);
   signal(SIGPIPE, SIG_IGN);
@@ -696,6 +834,9 @@ int main(void) {
     close(server);
     return 0;
   }
+  pthread_t http_tid;
+  if (pthread_create(&http_tid, NULL, http_thread, NULL) == 0)
+    pthread_detach(http_tid);
   printf("[inkjet-files] OK: ready on port %d\n", PORT);
   for (;;) {
     int fd = accept(server, NULL, NULL);

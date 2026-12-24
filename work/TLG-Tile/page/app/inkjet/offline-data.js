@@ -1,0 +1,448 @@
+"use strict";
+window.TLG_OFFLINE_DATA = {
+ "payloads": [
+  {
+   "id": "kstuff",
+   "name": "kstuff-ng P3 (14.10 Kraken merge)",
+   "description": "No-TF kstuff P3 with TLG 14.10 FPKG/FSELF/crypt fixes and Kraken syscall-path mprotect hook.",
+   "category": "system",
+   "source": "https://github.com/EchoStretch/kstuff-ng",
+   "license": "GPL-3.0",
+   "file": "artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3-mprotect-clean.elf",
+   "size": 2062872,
+   "sha256": "fac21d48d553047a92893e5330098586bd39dd386cbc939b7f54285f785023f6",
+   "listen_seconds": 12,
+   "stop_marker": "FPKG patch installed successfully|already loaded",
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified on retail 14.00; Load HEN sends this automatically first."
+    }
+   ],
+   "notes": "Offline deck bundles the merged 14.10 build. Load HEN + kstuff sends this automatically first; do not load a second kstuff while one is active."
+  },
+  {
+   "id": "kstuff-14.10",
+   "name": "kstuff-ng P3 (14.10 fallback copy)",
+   "description": "No-TF kstuff P3 with TLG 14.10 FPKG/FSELF/crypt fixes and Kraken syscall-path mprotect hook.",
+   "category": "system",
+   "source": "https://github.com/EchoStretch/kstuff-ng",
+   "license": "GPL-3.0",
+   "file": "artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf",
+   "size": 2062872,
+   "sha256": "fac21d48d553047a92893e5330098586bd39dd386cbc939b7f54285f785023f6",
+   "listen_seconds": 12,
+   "stop_marker": "FPKG patch installed successfully|already loaded",
+   "firmware": [
+    {
+     "version": "14.10",
+     "status": "partial",
+     "note": "Reported working on 14.10; Kraken 14.10 package stack is not fully validated."
+    }
+   ],
+   "notes": "Offline deck bundles the merged 14.10 build. Load HEN + kstuff sends this automatically first; do not load a second kstuff while one is active."
+  },
+  {
+   "id": "aniketoshen",
+   "name": "AniketosHEN 2.1 (bootstrapper)",
+   "description": "Kraken's 14.00 AniketosHEN 2.1 bootstrapper with ShellUI watchdog and safe-mode mitigations. (bundled offline)",
+   "category": "system",
+   "source": "https://github.com/Andrew-dll/AniketosHEN_2.0",
+   "license": "GPL-3.0",
+   "file": "artifacts/aniketoshen-1400/bootstrapper.elf",
+   "size": 43385608,
+   "sha256": "9649e776996b52f683e9529be6c2aadd2813a4659d31de5ad98b6b33867604ea",
+   "listen_seconds": 35,
+   "stop_marker": "welcome to AniketosHEN|boot step: done",
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified on retail 14.00; Load HEN sends kstuff first and waits for User's Guide to close."
+    }
+   ],
+   "notes": "Prefer the Load HEN button: it sends kstuff first and waits for User's Guide to close. This entry sends the bootstrapper immediately. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "payload-manager",
+   "name": "Payload Manager",
+   "description": "Dashboard for managing and autoloading payloads, with a web UI on port 8084. (bundled offline)",
+   "category": "utilities",
+   "source": "https://github.com/itsPLK/ps5-payload-manager",
+   "license": "GPL-3.0",
+   "file": "artifacts/payload-manager/pldmgr_v0.6.6.elf",
+   "size": 2845144,
+   "sha256": "43817f3d8bc7ab7fde0d38b042b16bd5593999ffca00cbcceef0d9efde087e43",
+   "web_port": 8084,
+   "listen_seconds": 5,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified standalone on retail 14.00 under Kraken."
+    }
+   ],
+   "notes": "Opens its dashboard on port 8084 and can install a Home-screen tile. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "shellui-reset",
+   "name": "Reset ShellUI",
+   "description": "Restarts SceShellUI and asks AniketosHEN to re-inject the Toolbox. (bundled offline)",
+   "category": "system",
+   "source": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak",
+   "license": "MIT",
+   "file": "artifacts/shellui-reset/shellui-toolbox.elf",
+   "size": 111088,
+   "sha256": "d0deb036f7d9cf2fa46ea98caac8c771edd6a65c7f92bde040ffdda5c3956328",
+   "listen_seconds": 8,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Same helper used by Inkjet's Reset ShellUI button."
+    }
+   ],
+   "notes": "Requires a running AniketosHEN daemon. The Reset ShellUI button also triggers this flow and monitors reconnection. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "ftpsrv",
+   "name": "FTP Server",
+   "description": "FTP access to the console on port 2121. (bundled offline)",
+   "category": "networking",
+   "source": "https://github.com/ps5-payload-dev/ftpsrv",
+   "license": "GPL-3.0",
+   "url": "https://github.com/ps5-payload-dev/ftpsrv/releases/download/v0.23/ftpsrv-ps5.elf",
+   "version": "v0.23",
+   "size": 192728,
+   "sha256": "93a20d6279e41af4a3d7c5d19edfa7954711a30e6dee921f7a33f3e447ef2ab9",
+   "web_port": 2121,
+   "listen_seconds": 5,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Upstream payload report lists 14.00 as working."
+    }
+   ],
+   "notes": "Downloaded from the project's GitHub release and checked against the pinned SHA-256. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "shsrv",
+   "name": "Shell Server",
+   "description": "Telnet-style shell on port 2323. (bundled offline)",
+   "category": "networking",
+   "source": "https://github.com/ps5-payload-dev/shsrv",
+   "license": "GPL-3.0",
+   "url": "https://github.com/ps5-payload-dev/shsrv/releases/download/v0.20/shsrv-ps5.elf",
+   "version": "v0.20",
+   "size": 986184,
+   "sha256": "fa4ccb2587bb61be317df0d001f668b17ebf9b4aafad87acf691b1fb8da0bd2d",
+   "web_port": 2323,
+   "listen_seconds": 5,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "partial",
+     "note": "Upstream report says 14.00 works; one Kraken 14.00 + HEN 2.1 test exited without opening port 2323."
+    }
+   ],
+   "notes": "Downloaded from the project's GitHub release and checked against the pinned SHA-256. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "garlic-savemgr",
+   "name": "Garlic Save Manager",
+   "description": "Decrypt, encrypt and browse game saves from a web page on port 8082. (bundled offline)",
+   "category": "files",
+   "source": "https://github.com/earthonion/garlic-savemgr",
+   "license": "GPL-3.0",
+   "url": "https://github.com/earthonion/garlic-savemgr/releases/download/v2.0.8/garlic-savemgr.elf",
+   "version": "v2.0.8",
+   "size": 1885080,
+   "sha256": "136da378b5660e8c5a5a6702e45234adb386a88827a6911c43d77bdc5e981ded",
+   "web_port": 8082,
+   "listen_seconds": 5,
+   "firmware": [],
+   "notes": "Untested on 14.00 in Kraken. Back up saves before changing them. Downloaded from GitHub and hash-checked. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "web-file-manager",
+   "name": "Web File Manager",
+   "description": "Browse, copy and edit console files from a web page on port 8888. (bundled offline)",
+   "category": "files",
+   "source": "https://github.com/owendswang/ps5-web-file-manager",
+   "license": "GPL-3.0",
+   "url": "https://github.com/owendswang/ps5-web-file-manager/releases/download/v1.18/web-file-mgr-v1.18.elf",
+   "version": "v1.18",
+   "size": 1084968,
+   "sha256": "256cea35bffa7e3135561af3dab61e6aa258e91ecd6b6b41348e9a5f382cd9f8",
+   "web_port": 8888,
+   "listen_seconds": 5,
+   "firmware": [],
+   "notes": "Untested on 14.00 in Kraken. Downloaded from GitHub and hash-checked. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "shadowmountplus",
+   "name": "ShadowMountPlus 1.7beta13 (Kraken)",
+   "description": "Folder/image mount service with 14.00 retail-kit fallback and on-demand app mounting. (bundled offline)",
+   "category": "system",
+   "source": "https://github.com/drakmor/ShadowMountPlus",
+   "license": "GPL-3.0",
+   "file": "artifacts/shadowmountplus/shadowmountplus.elf",
+   "size": 3610368,
+   "sha256": "c86272e42c3a8f1e4f2017bd17fea3b6dc7c446e856afb3a4e4a76d31924f9cd",
+   "listen_seconds": 6,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified on retail 14.00 with AniketosHEN 2.1; mounts folder apps and Orbit images."
+    }
+   ],
+   "notes": "HEN payload, normally autostart (delay 3 s). Keep mount-retro autostart off and app_install_all=1 in /data/shadowmount/config.ini. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "orbit-store",
+   "name": "Orbit Store 1.9.7 (Kraken service)",
+   "description": "Orbit Store service patched for 14.00 with 0777 extraction/copy, PS5 announcement and in-app updates disabled. (not bundled offline)",
+   "category": "utilities",
+   "source": "https://github.com/saawant12/orbit-store-ps5",
+   "license": "GPL-3.0-or-later",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/orbit-store.elf",
+   "version": "v1.1.0",
+   "size": 60174944,
+   "sha256": "912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580",
+   "web_port": 34177,
+   "listen_seconds": 6,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified as HEN autostart payload on retail 14.00; service API on port 34177."
+    }
+   ],
+   "notes": "60 MB HEN service payload; install PPSA99177.ffpkg in /data/homebrew and the global fakelib separately. Kraken build disables service/TV app update offers and points announcements to the Kraken feed (\"Orbit is now on PS5!\"); update via Payload Deck Reinstall. Downloads from the Kraken v1.1.0 release and is hash-checked."
+  },
+  {
+   "id": "recompstore-installer",
+   "name": "RecompStore Installer (14.00)",
+   "description": "Standalone installer/update ELF for the RecompStore folder app and its rebuilt payloads. (not bundled offline)",
+   "category": "utilities",
+   "source": "https://github.com/elripalda/RecompStore",
+   "license": "GPL-3.0-or-later",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf",
+   "version": "v1.1.0",
+   "size": 26796232,
+   "sha256": "f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6",
+   "listen_seconds": 8,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "partial",
+     "note": "Store UI, rebuilt launcher and copier verified on 14.00; full-installer runtime path still pending."
+    }
+   ],
+   "notes": "Needs AniketosHEN allowlist PPSA92000 and ShadowMountPlus. Installs /data/homebrew/PPSA92000 with 0777 modes and embeds the update-locked package. Downloaded from the Kraken v1.1.0 release and hash-checked."
+  },
+  {
+   "id": "mount-retro",
+   "name": "Mount RetroArch (fallback)",
+   "description": "Legacy folder-mount helper for the RetroArch PPSA99169 folder app under /data/homebrew. (bundled offline)",
+   "category": "system",
+   "source": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak",
+   "license": "MIT",
+   "file": "artifacts/retroarch/mount-retro.elf",
+   "size": 111112,
+   "sha256": "b0b923e37ab124f8a5cbb9f6c4bf3136cb957cf929eb35b257bbbd969c2cc37c",
+   "listen_seconds": 5,
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Legacy fallback; verified earlier with RetroArch folder deployment."
+    }
+   ],
+   "notes": "Keep autostart off when ShadowMountPlus 1.7beta13 is running; ShadowMountPlus mounts RetroArch on demand. Logs to /data/mount-retro.log. Bundled in the offline TLG deck."
+  },
+  {
+   "id": "prospero-store",
+   "name": "ProsperoStore v1.000.123 (folder app)",
+   "description": "Native PS5 app store folder package (PPSA99000) with Kraken canonical-NID libc fix and in-app update lock.",
+   "category": "games",
+   "type": "package",
+   "source": "https://github.com/darkxex/ProsperoStore",
+   "license": "GPL-3.0",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99000-01.000.123-14.00-libcfix.zip",
+   "version": "v1.000.123",
+   "filename": "PPSA99000-01.000.123-14.00-libcfix.zip",
+   "target": "/data/homebrew/PPSA99000",
+   "size": 32494604,
+   "sha256": "d55a21617d5bdddabf048e55375736c1c3a0eaeac1dd44502850d019d5f5e6e5",
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified on retail 14.00: store catalog, download/install and ChihiroStation launch."
+    }
+   ],
+   "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA99000, add PPSA99000 to AniketosHEN app_jailbreak allowlist, then launch from Home via ShadowMountPlus. Kraken build disables the in-app ProsperoStore self-update prompt/check and suppresses catalog updates for Kraken-ported title IDs; update via Payload Deck Reinstall after testing. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+   "content_version": "01.000.123",
+   "previous_versions": []
+  },
+  {
+   "id": "retroarch",
+   "name": "RetroArch v4.7.0-beta-4 (folder app)",
+   "description": "Optional PS5 RetroArch folder package (PPSA99169) with fixed libc, dev.conf and Online Updater hidden.",
+   "category": "games",
+   "type": "package",
+   "source": "https://github.com/mihawk-99/PS5_RetroArch",
+   "license": "GPL-3.0-or-later",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip",
+   "version": "v4.7.0-beta-4",
+   "filename": "PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip",
+   "install_extra": [
+    "dev.conf"
+   ],
+   "target": "/data/homebrew/PPSA99169",
+   "size": 1560043458,
+   "sha256": "3ca290cfcf4a0344cafe525b2b489a427ad2c84b3fe99312734543855e24b1c9",
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified on retail 14.00 with P3 kstuff; Vulkan XMB and libretro cores loaded."
+    }
+   ],
+   "notes": "Folder app, not an ELF payload. 1.56 GB ZIP; extract so PPSA99169/ and dev.conf are under /data/homebrew with 0777. Seed config hides the Online Updater/core updater; update via Payload Deck Reinstall after testing. ShadowMountPlus mounts it on demand; no games/BIOS/keys bundled. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+   "content_version": "04.007.000",
+   "previous_versions": []
+  },
+  {
+   "id": "recompstore-app",
+   "name": "RecompStore v4.0.0 (folder app)",
+   "description": "RecompStore folder package (PPSA92000) with fixed libc, rebuilt payloads included and store self-update locked.",
+   "category": "games",
+   "type": "package",
+   "source": "https://github.com/elripalda/RecompStore",
+   "license": "GPL-3.0-or-later",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip",
+   "version": "v4.0.0",
+   "filename": "PPSA92000-04.000.000-14.00-libcfix-payloads.zip",
+   "target": "/data/homebrew/PPSA92000",
+   "size": 25740203,
+   "sha256": "5be13f974e0c1fe8461828a545627b181cd480fd148c3d97444dc6f6451a7a0b",
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Deployed store UI and rebuilt launcher/copier verified on 14.00; full installer runtime pending."
+    }
+   ],
+   "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA92000 and add PPSA92000 to the HEN allowlist; or deploy via the RecompStore Installer payload above. Kraken build forces the store release check to offer no self-update; use Payload Deck Reinstall for store updates. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+   "content_version": "04.000.000",
+   "previous_versions": []
+  },
+  {
+   "id": "eglantineps5",
+   "name": "EglantinePS5 v1.000.004 (folder app)",
+   "description": "Unofficial Switch 2/1 emulator folder package (PPSA98515) with fixed libc, 0777 ZIP modes and in-app update check disabled.",
+   "category": "games",
+   "type": "package",
+   "source": "https://github.com/heydemoura/EglantinePS5",
+   "license": "GPL-3.0-or-later",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/EglantinePS5-v1.000.004-14.00-libcfix.zip",
+   "version": "v1.000.004",
+   "filename": "EglantinePS5-v1.000.004-14.00-libcfix.zip",
+   "target": "/data/homebrew/PPSA98515",
+   "size": 119987492,
+   "sha256": "146b30f1625c550d0ba2be5a5b7ae75f27a2e1b724c4f0d0f7a9ec3639b696fb",
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified on retail 14.00 with Zelda OoT .nup and Metroid Dread .xci."
+    }
+   ],
+   "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA98515 and add PPSA98515 to the HEN allowlist. Kraken build disables the in-app update prompt; update via Payload Deck Reinstall. Games go in /data/eglantineps5/; no games/keys/firmware bundled. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+   "content_version": "01.000.004",
+   "previous_versions": []
+  },
+  {
+   "id": "mariachii",
+   "name": "Mariachii 01.000.004 (folder app)",
+   "description": "Independent Switch 2 HLE emulator folder package (PPSA99021) with fixed libc.",
+   "category": "games",
+   "type": "package",
+   "source": "https://github.com/mihawk-99/PS5_Mariachii",
+   "license": "GPL-3.0-only",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/Mariachii-01.000.004-14.00-libcfix.zip",
+   "version": "01.000.004",
+   "filename": "Mariachii-01.000.004-14.00-libcfix.zip",
+   "target": "/data/homebrew/PPSA99021",
+   "size": 114194394,
+   "sha256": "a0affbe4c35eb4dacfe23ea42d250a9d937de50190a3272f9e4295d7183dcd0d",
+   "firmware": [],
+   "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA99021 and add PPSA99021 to the HEN allowlist. No in-app self-updater; update via Payload Deck Reinstall. Prepared with the same libc fix; not separately runtime-tested in the captured 14.00 evidence. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+   "content_version": "01.000.004",
+   "previous_versions": []
+  },
+  {
+   "id": "orbit-store-app",
+   "name": "Orbit Store 1.9.7 app image",
+   "description": "Native TV app image PPSA99177.ffpkg for the Orbit Store service (includes Kraken-patched bundled service).",
+   "category": "games",
+   "type": "package",
+   "source": "https://github.com/saawant12/orbit-store-ps5",
+   "license": "GPL-3.0-or-later",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99177.ffpkg",
+   "version": "1.9.7",
+   "filename": "PPSA99177.ffpkg",
+   "target": "/data/homebrew/PPSA99177.ffpkg",
+   "size": 218824704,
+   "sha256": "9fdc9a02d4ff038a8ac3256fc9af696963c4260d274bd2960971a0852fc195f7",
+   "firmware": [
+    {
+     "version": "14.00",
+     "status": "works",
+     "note": "Verified on retail 14.00: mounted via ShadowMountPlus and rendered Orbit UI."
+    }
+   ],
+   "notes": "Folder-app image, not an ELF payload. Requires the Orbit Store 1.9.7 (Kraken service) ELF payload to be running (PAYLOADS tab → Run, or HEN autostart); otherwise Orbit says it didn't start. Kraken build hides in-app update options; update via Payload Deck Reinstall. Installs to /data/homebrew/PPSA99177.ffpkg; ShadowMountPlus mounts it on demand. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+   "content_version": "01.013.007",
+   "previous_versions": []
+  }
+ ],
+ "payloadFiles": {
+  "kstuff": "/data/homebrew/TLG-Tile/kstuff.elf",
+  "kstuff-14.10": "/data/homebrew/TLG-Tile/kstuff.elf",
+  "aniketoshen": "/data/homebrew/TLG-Tile/bootstrapper.elf",
+  "payload-manager": "/data/homebrew/TLG-Tile/payloads/pldmgr_v0.6.6.elf",
+  "shellui-reset": "/data/homebrew/TLG-Tile/shellui-toolbox.elf",
+  "ftpsrv": "/data/homebrew/TLG-Tile/payloads/ftpsrv.elf",
+  "shsrv": "/data/homebrew/TLG-Tile/payloads/shsrv.elf",
+  "garlic-savemgr": "/data/homebrew/TLG-Tile/payloads/garlic-savemgr.elf",
+  "web-file-manager": "/data/homebrew/TLG-Tile/payloads/web-file-manager.elf",
+  "shadowmountplus": "/data/homebrew/TLG-Tile/payloads/shadowmountplus.elf",
+  "mount-retro": "/data/homebrew/TLG-Tile/payloads/mount-retro.elf"
+ },
+ "unavailable": {
+  "orbit-store": "This payload is not bundled in the offline deck; use the PC-hosted Kraken tooling to download it.",
+  "recompstore-installer": "This payload is not bundled in the offline deck; use the PC-hosted Kraken tooling to download it."
+ },
+ "packageTargets": {
+  "prospero-store": "/data/homebrew/PPSA99000",
+  "retroarch": "/data/homebrew/PPSA99169",
+  "recompstore-app": "/data/homebrew/PPSA92000",
+  "eglantineps5": "/data/homebrew/PPSA98515",
+  "mariachii": "/data/homebrew/PPSA99021",
+  "orbit-store-app": "/data/homebrew/PPSA99177.ffpkg"
+ },
+ "packageCheck": {
+  "prospero-store": "/data/homebrew/PPSA99000/eboot.bin",
+  "retroarch": "/data/homebrew/PPSA99169/eboot.bin",
+  "recompstore-app": "/data/homebrew/PPSA92000/eboot.bin",
+  "eglantineps5": "/data/homebrew/PPSA98515/eboot.bin",
+  "mariachii": "/data/homebrew/PPSA99021/eboot.bin",
+  "orbit-store-app": "/data/homebrew/PPSA99177.ffpkg"
+ }
+};

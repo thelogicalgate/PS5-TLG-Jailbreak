@@ -78,6 +78,16 @@ TILE_KSTUFF = ROOT / 'artifacts' / 'kstuff' / 'kstuff-ng-14.10-notf-fpkgp2.elf'
 TILE_KSTUFF_REMOTE = TILE_REMOTE_DIR + '/kstuff.elf'
 KRAKEN_HELPER = ROOT / 'artifacts' / 'kraken-inkjet-files' / 'inkjet-files.elf'
 KRAKEN_SHELLUI = ROOT / 'artifacts' / 'shellui-reset' / 'shellui-toolbox.elf'
+KRAKEN_PAYLOAD_DIR = ROOT / 'artifacts' / 'kraken-payloads'
+KRAKEN_PAYLOADS = [
+    ('TLG-Tile/payloads/pldmgr_v0.6.6.elf', KRAKEN_PAYLOAD_DIR / 'pldmgr_v0.6.6.elf'),
+    ('TLG-Tile/payloads/ftpsrv.elf', KRAKEN_PAYLOAD_DIR / 'ftpsrv.elf'),
+    ('TLG-Tile/payloads/shsrv.elf', KRAKEN_PAYLOAD_DIR / 'shsrv.elf'),
+    ('TLG-Tile/payloads/garlic-savemgr.elf', KRAKEN_PAYLOAD_DIR / 'garlic-savemgr.elf'),
+    ('TLG-Tile/payloads/web-file-manager.elf', KRAKEN_PAYLOAD_DIR / 'web-file-manager.elf'),
+    ('TLG-Tile/payloads/shadowmountplus.elf', KRAKEN_PAYLOAD_DIR / 'shadowmountplus.elf'),
+    ('TLG-Tile/payloads/mount-retro.elf', KRAKEN_PAYLOAD_DIR / 'mount-retro.elf'),
+]
 TILE_DATA_DIR = '/data/TLG-Tile'
 TILE_READY_REMOTE = TILE_DATA_DIR + '/ready'
 TILE_LOG_REMOTE = TILE_DATA_DIR + '/tile.log'
@@ -535,6 +545,9 @@ class Runner:
         for label, path, hint in checks:
             if not path.is_file():
                 problems.append('missing %s %s%s' % (label, relpath(path), hint))
+        for rel, path in KRAKEN_PAYLOADS:
+            if not path.is_file():
+                problems.append('missing bundled Kraken payload %s (%s)' % (relpath(path), rel))
         if not BOOTSTRAPPER.is_file() and not BOOTSTRAPPER_LZMA.is_file():
             problems.append('missing bootstrapper %s(.lzma)' % relpath(BOOTSTRAPPER))
         if problems and strict:
@@ -1262,8 +1275,9 @@ class Runner:
                 ('TLG-Tile/bootstrapper.elf', boot_path),
                 ('TLG-Tile/kstuff.elf', TILE_KSTUFF),
                 ('TLG-Tile/shellui-toolbox.elf', KRAKEN_SHELLUI),
+                ('TLG-Tile/inkjet-files.elf', KRAKEN_HELPER),
                 ('TLG-Tile/tile-installer.elf', TILE_ELF),
-            ]
+            ] + list(KRAKEN_PAYLOADS)
             self.helper_unpack(files)
             nonce = os.urandom(8).hex()
             self.launch_socksrv(TILE_INSTALLER_REMOTE, '--nonce=' + nonce)

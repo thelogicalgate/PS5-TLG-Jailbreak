@@ -195,9 +195,11 @@ walking the internal research scenario battery.
 By default the runner installs and caches:
 - **TLG's Jailbreak** (`TLGJ14101`, local port 18194): the reliable offline
   exploit entry (Jailbreak only; it no longer auto-loads HEN).
-- the bundled **Kraken Auto Loader / Inkjet** offline deck and helper files
-  under `/data/homebrew/TLG-Tile/`: merged 14.10 kstuff P3, AniketosHEN 2.1
-  bootstrapper, ShellUI reset helper and the tile installer.
+- the bundled **Kraken Auto Loader / Inkjet** offline deck (Kraken's actual
+  Payload Deck UI with Payloads / Packages / Updates / Saved / Bookmarks tabs)
+  and helper files under `/data/homebrew/TLG-Tile/`: merged 14.10 kstuff P3,
+  AniketosHEN 2.1 bootstrapper, ShellUI reset helper, bundled Kraken payload
+  ELFs, a local HTTP status bridge (TCP 9050), and the tile installer.
 - the **Kraken Auto Loader** tile (`KRKN00001`, installed by the TLG launcher's
   **Install / Manage with Kraken** button when you first run **Jailbreak**; it
   opens the cached offline deck at `http://127.0.0.1:18194/app/inkjet/index.html`).
@@ -208,9 +210,13 @@ After that, no host PC, DNS server, or network connection is needed:
 2. Open **TLG's Jailbreak** and press **Jailbreak** (or **Install / Manage with
    Kraken**). The cached page runs the exploit chain and opens the offline
    Kraken / Inkjet deck; the Auto Loader tile is installed/updated on the way.
-3. In the deck press **Load HEN + kstuff** to send `/data/homebrew/TLG-Tile/kstuff.elf`
-   first and then the AniketosHEN 2.1 bootstrapper over TCP 9021, and wait for
-   `:5055`. **Load kstuff only** and **Reset ShellUI** are available too.
+3. In the Payload Deck press **Load HEN** (or the Launcher view's Load HEN +
+   kstuff) to send `/data/homebrew/TLG-Tile/kstuff.elf` first and then the
+   AniketosHEN 2.1 bootstrapper over TCP 9021, and wait for `:5055`. Bundled
+   payload cards run their local ELF directly over TCP 9021; **Reset ShellUI**
+   is available too. The Packages tab reports installed folder-apps via the
+   local status bridge; package downloads/reinstalls still require the PC-hosted
+   Kraken tooling, while FPKG/fake-SELF support is provided by kstuff P3.
 4. FPKG/FSELF support comes from the kstuff P3 payload; stay off PSN and
    use a throw-away profile.
 

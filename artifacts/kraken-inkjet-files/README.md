@@ -40,8 +40,8 @@ Build:
 make -C artifacts/inkjet-files PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk
 ```
 
-Current build: 637,864 bytes, SHA-256
-`5c467d2637372c8bc65cd0347d6a2d503e6706d9240fbc6ed644ce3ac32e118d`
+Current build: 654,448 bytes, SHA-256
+`c75311bd2bea89b4bae19312e091d997d78a8fb48962487ec88a90bbf7dbe281`
 (includes embedded `icon/param.json` and the 512×512 Kraken Auto Loader `icon/icon0.png`; icon status also treats a changed icon PNG as outdated).
 
 Host endpoints:
@@ -72,3 +72,18 @@ place the Kraken payloads and the TLG tile installer on the console without
 requiring HEN (TCP 5055). The offline Kraken / Inkjet deck and the TLG tile
 installer register the `KRKN00001` Kraken Auto Loader tile with a local offline
 deeplink; the `ICON_INSTALL` command in this helper is left as upstream.
+
+
+### TLG offline bridge additions
+
+TLG's copy adds a read-only HTTP status bridge on TCP 9050 (CORS enabled)
+beside the original TCP 9049 line protocol:
+
+- `GET /health` -> `{"ok":true}`
+- `GET /packages` -> installed flags for the six catalog package targets
+- `GET /saved` -> `.elf` files in `/data/inkjet/payloads` with size/SHA-256
+- `GET /icon` -> `KRKN00001` tile presence state
+
+The offline Kraken / Inkjet deck launches this helper via TCP 9021 when needed.
+The `#embed` directives were replaced with a generated `icon_data.h` because
+the SDK's Clang 18 toolchain does not support C23 `#embed`.

@@ -70,9 +70,11 @@ def check_manifest(version):
         "/app/1.1.0/m14/src/poc/probe757_payload.elf",
         "/app/1.1.0/m14/src/poc/probe757_payload.LICENSE",
         "/app/inkjet/index.html",
-        "/app/inkjet/style.css",
-        "/app/inkjet/app.js",
-        "/app/inkjet/icon.png",
+        "/app/inkjet/src/main.js",
+        "/app/inkjet/offline-data.js",
+        "/app/inkjet/offline-shim.js",
+        "/app/inkjet/assets/fonts/BarlowCondensed-Bold.ttf",
+        "/app/inkjet/assets/kraken-payload-bg.jpg",
     ]
     missing = [item for item in required if item not in entries]
     if missing:
@@ -154,17 +156,21 @@ def check_launcher():
     for bad in ("launchHenAndTools", "127.0.0.1:8090"):
         if bad in offline:
             return fail("exploit offline.js still has %r" % bad)
-    inkjet = read(PAGE / "app" / "inkjet" / "app.js")
-    source = inkjet + read(PAGE / "app" / "inkjet" / "index.html")
+    source = (read(PAGE / "app" / "inkjet" / "index.html") +
+              read(PAGE / "app" / "inkjet" / "offline-data.js") +
+              read(PAGE / "app" / "inkjet" / "offline-shim.js") +
+              read(PAGE / "app" / "inkjet" / "src" / "main.js"))
     for needle in (
-        'DIR = "/data/homebrew/TLG-Tile/"',
-        '"kstuff.elf?pipe=0"',
-        '"bootstrapper.elf?pipe=0"',
-        "--kraken-only",
-        "MotoSquid",
+        'TLG_OFFLINE_MODE',
+        'TLG_OFFLINE_DATA',
+        'tlgOfflineLoadHen',
+        'kstuff.elf?pipe=0',
+        'bootstrapper.elf?pipe=0',
+        'tile-installer.elf?pipe=0&args=--kraken-only',
+        'MotoSquid',
     ):
         if needle not in source:
-            return fail("offline Inkjet deck missing %r" % needle)
+            return fail("offline Kraken deck missing %r" % needle)
     return 0
 
 
@@ -179,8 +185,8 @@ def check_hygiene():
         PAGE / "app" / "style.css",
         PAGE / "app" / "icon.svg",
         PAGE / "app" / "inkjet" / "index.html",
-        PAGE / "app" / "inkjet" / "style.css",
-        PAGE / "app" / "inkjet" / "app.js",
+        PAGE / "app" / "inkjet" / "src" / "main.js",
+        PAGE / "app" / "inkjet" / "offline-shim.js",
     ]
     for path in launcher_files:
         content = read(path)
