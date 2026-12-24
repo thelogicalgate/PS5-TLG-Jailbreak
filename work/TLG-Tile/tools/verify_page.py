@@ -146,7 +146,8 @@ def check_launcher():
     offline = read(PAGE / "app" / "1.1.0" / "m14" / "src" / "poc" / "offline.js")
     for needle in (
         "tlgJailbreakReady",
-        "/app/inkjet/index.html?install=1",
+        "/app/inkjet/index.html",
+        "tlgInstallKraken",
     ):
         if needle not in offline:
             return fail("exploit offline.js missing %r" % needle)

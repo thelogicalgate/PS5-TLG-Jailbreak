@@ -207,8 +207,19 @@
     });
   }
 
+  function takeInstallFlag() {
+    try {
+      if (sessionStorage.getItem("tlgInstallKraken") === "1") {
+        sessionStorage.removeItem("tlgInstallKraken");
+        return true;
+      }
+    } catch (ignore_storage) {}
+    return window.location.search.indexOf("install=1") >= 0 ||
+           window.location.hash.indexOf("install=1") >= 0;
+  }
+
   function ensureKrakenIcon() {
-    if (window.location.search.indexOf("install=1") < 0) return Promise.resolve();
+    if (!takeInstallFlag()) return Promise.resolve();
     return reach(LOADER + "/", 1500).then(function (up) {
       if (!up) return;
       setState("Installing / updating the Kraken Auto Loader tile…", "");

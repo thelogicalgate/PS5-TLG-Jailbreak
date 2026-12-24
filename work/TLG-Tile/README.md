@@ -71,7 +71,7 @@ MotoSquid's [PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailb
    the `/app/1.1.0/__complete__` cache marker, shows the red **Jailbreak**
    button and the blue **Install / Manage with Kraken** button. Both run the
    offline exploit; after the chain the page opens
-   `/app/inkjet/index.html?install=1`, which runs the installer with
+   `/app/inkjet/index.html`, which runs the installer with
    `--kraken-only` to install/update the Kraken Auto Loader tile and then shows
    the post-jailbreak deck. The launcher footer and deck credit Kraken / Inkjet
    to MotoSquid and the AniketosHEN/kstuff contributors.
@@ -79,7 +79,7 @@ MotoSquid's [PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailb
    page from WebBrowser AppCache while the local server is not running. The
    exploit page runs the validated chain and gets stock elfldr/socksrv on 9021;
    it no longer installs HEN itself. It opens the cached Kraken / Inkjet deck
-   (`/app/inkjet/index.html?install=1`), where **Load HEN + kstuff** sends
+   (`/app/inkjet/index.html`), where **Load HEN + kstuff** sends
    `/data/homebrew/TLG-Tile/kstuff.elf?pipe=0` first and then
    `/data/homebrew/TLG-Tile/bootstrapper.elf?pipe=0` (AniketosHEN 2.1), and
    waits for `:5055`. No PC host, DNS, or network is needed after installation.

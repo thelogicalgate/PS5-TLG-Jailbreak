@@ -105,7 +105,8 @@
   function openKraken() {
     setBusy(true);
     showStatus("launcher.kraken_opening");
-    location.href = "/app/inkjet/index.html?install=1";
+    try { sessionStorage.setItem("tlgInstallKraken", "1"); } catch (ignore_storage) {}
+    location.href = "/app/inkjet/index.html";
   }
 
   jbButton.addEventListener("click", function () { startJailbreak("kraken"); });

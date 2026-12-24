@@ -1507,7 +1507,8 @@ async function tlgJailbreakReady() {
   } catch (ignore_ui) {}
   await pollReach(LOADER + '/', 30000, 500);
   await sleep(800);
-  location.href = 'http://127.0.0.1:18194/app/inkjet/index.html?install=1';
+  try { sessionStorage.setItem('tlgInstallKraken', '1'); } catch (ignore_storage) {}
+  location.href = '/app/inkjet/index.html';
 }
 
 var TLG_RUNNING = false;
