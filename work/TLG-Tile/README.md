@@ -12,13 +12,13 @@ manifest generator and launcher page are TLG-authored clean-room code.
 | Tile name | `TLG's Jailbreak` |
 | Local launcher port | `18194` (loopback only) |
 | Tile deeplink | `http://127.0.0.1:18194/app/index.html` |
-| Page seed URL | `http://127.0.0.1:18194/seed.html?v=1.3.0` |
+| Page seed URL | `http://127.0.0.1:18194/seed.html?v=1.3.2` |
 | Console data dir | `/data/TLG-Tile/` (`tile.log`, `ready`) |
 | Installer path on console | `/data/homebrew/TLG-Tile/tile-installer.elf` |
 | Bootstrapper path on console | `/data/homebrew/TLG-Tile/bootstrapper.elf` |
 | Installer build output | `work/TLG-Tile/dist/tlg-tile-installer.elf` |
 | Launcher version marker | `/app/1.1.0/__complete__` contains `1.1.0` |
-| Installer version marker | `/__complete__` and `/cached?v=1.3.0` use `1.3.0` |
+| Installer version marker | `/__complete__` and `/cached?v=1.3.2` use `1.3.2` |
 | Kraken Auto Loader tile | `KRKN00001` (`Kraken Auto Loader`), local deeplink `/app/inkjet/index.html` |
 
 `assets/icon0.png` / `assets/icon0.svg` and `page/app/icon.svg` are TLG's own
@@ -53,13 +53,13 @@ MotoSquid's [PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailb
      assets. `/cache.appcache` is filtered for the requesting firmware from the
      User-Agent: lines for other `/offsets/*.js` files are removed, the
      matching offset is kept, and pre-14 firmware also drops `/m14/` entries.
-     Other routes are `/seed.html`, `/cached?v=1.3.0`, `/failed`,
+     Other routes are `/seed.html`, `/cached?v=1.3.2`, `/failed`,
      `/__complete__`, `/version`, and the page assets themselves;
-   - supports `--kraken-only`: writes `/user/app/KRKN00001/sce_sys/param.json`
+   - supports `kraken-tile.elf (small installer)`: writes `/user/app/KRKN00001/sce_sys/param.json`
      and `icon0.png` and registers/updates the Kraken Auto Loader tile, then
      exits without seeding the cache (used by the deck's
      **Install / Manage with Kraken** button);
-   - opens the PS5 browser at `/seed.html?v=1.3.0`; `seed.html` waits for the
+   - opens the PS5 browser at `/seed.html?v=1.3.2`; `seed.html` waits for the
      AppCache `cached`/`noupdate`/`updateready` event, fetches
      `/__complete__`, then calls `/cached?v=<version>`;
    - waits up to 90 s for that cache marker, stops the server and writes
@@ -72,7 +72,7 @@ MotoSquid's [PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailb
    button and the blue **Install / Manage with Kraken** button. Both run the
    offline exploit; after the chain the page opens
    `/app/inkjet/index.html`, which runs the installer with
-   `--kraken-only` to install/update the Kraken Auto Loader tile and then shows
+   `kraken-tile.elf (small installer)` to install/update the Kraken Auto Loader tile and then shows
    the post-jailbreak deck. The launcher footer and deck credit Kraken / Inkjet
    to MotoSquid and the AniketosHEN/kstuff contributors.
 4. Subsequent reboots: the **TLG's Jailbreak** tile opens the cached launcher

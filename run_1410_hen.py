@@ -69,6 +69,7 @@ BOOTSTRAPPER = ROOT / 'artifacts' / 'aniketoshen-1400' / 'bootstrapper.elf'
 BOOTSTRAPPER_LZMA = Path(str(BOOTSTRAPPER) + '.lzma')
 TILE_ROOT = ROOT / 'work' / 'TLG-Tile'
 TILE_ELF = TILE_ROOT / 'dist' / 'tlg-tile-installer.elf'
+TILE_KRAKEN_ELF = TILE_ROOT / 'dist' / 'kraken-tile.elf'
 TILE_TITLE_ID = 'TLGJ14101'
 TILE_PORT = 18194
 TILE_REMOTE_DIR = '/data/homebrew/TLG-Tile'
@@ -87,7 +88,21 @@ KRAKEN_PAYLOADS = [
     ('TLG-Tile/payloads/web-file-manager.elf', KRAKEN_PAYLOAD_DIR / 'web-file-manager.elf'),
     ('TLG-Tile/payloads/shadowmountplus.elf', KRAKEN_PAYLOAD_DIR / 'shadowmountplus.elf'),
     ('TLG-Tile/payloads/mount-retro.elf', KRAKEN_PAYLOAD_DIR / 'mount-retro.elf'),
+    ('TLG-Tile/payloads/orbit-store.elf', KRAKEN_PAYLOAD_DIR / 'orbit-store.elf'),
+    ('TLG-Tile/payloads/recompstore-installer.elf', KRAKEN_PAYLOAD_DIR / 'recompstore-installer.elf'),
 ]
+KRAKEN_OPTIONAL_DOWNLOADS = {
+    'orbit-store.elf': (
+        'https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/orbit-store.elf',
+        60174944,
+        '912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580',
+    ),
+    'recompstore-installer.elf': (
+        'https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf',
+        26796232,
+        'f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6',
+    ),
+}
 TILE_DATA_DIR = '/data/TLG-Tile'
 TILE_READY_REMOTE = TILE_DATA_DIR + '/ready'
 TILE_LOG_REMOTE = TILE_DATA_DIR + '/tile.log'
@@ -538,6 +553,7 @@ class Runner:
         problems = []
         checks = [
             ('tile installer', TILE_ELF, ' (build work/TLG-Tile: make)'),
+            ('Kraken tile installer', TILE_KRAKEN_ELF, ' (build work/TLG-Tile: make)'),
             ('kstuff payload', TILE_KSTUFF, ''),
             ('Kraken files helper', KRAKEN_HELPER, ''),
             ('ShellUI reset helper', KRAKEN_SHELLUI, ''),
@@ -546,7 +562,7 @@ class Runner:
             if not path.is_file():
                 problems.append('missing %s %s%s' % (label, relpath(path), hint))
         for rel, path in KRAKEN_PAYLOADS:
-            if not path.is_file():
+            if not path.is_file() and path.name not in KRAKEN_OPTIONAL_DOWNLOADS:
                 problems.append('missing bundled Kraken payload %s (%s)' % (relpath(path), rel))
         if not BOOTSTRAPPER.is_file() and not BOOTSTRAPPER_LZMA.is_file():
             problems.append('missing bootstrapper %s(.lzma)' % relpath(BOOTSTRAPPER))
@@ -1253,6 +1269,67 @@ class Runner:
         except Exception:
             pass
 
+    def launch_tile_raw(self, path, timeout):
+        data = path.read_bytes()
+        s = socket.create_connection((self.ps5, 9021), timeout=10)
+        s.settimeout(1.0)
+        buf = b''
+        deadline = time.time() + max(30, timeout)
+        try:
+            s.sendall(data)
+            while time.time() < deadline:
+                try:
+                    chunk = s.recv(4096)
+                except socket.timeout:
+                    if self.helper_stat('TLG-Tile/ready-ok') is not None or self.helper_stat('TLG-Tile/ready-error') is not None:
+                        break
+                    continue
+                if not chunk:
+                    break
+                buf += chunk
+                self.log_raw(chunk.decode('utf8', 'replace'))
+                text = buf.decode('utf8', 'replace')
+                if '[elfldr.elf] Error' in text:
+                    raise RuntimeError('socksrv rejected %s: %s' % (path.name, text[-200:]))
+                if 'tile: ready;' in text or 'tile: error:' in text or 'cache seeding did not complete' in text:
+                    break
+        finally:
+            s.close()
+        if 'tile: error:' in buf.decode('utf8', 'replace'):
+            raise RuntimeError('tile installer reported an error')
+
+    def ensure_kraken_payloads(self):
+        import hashlib
+        def sha256_of(path):
+            h = hashlib.sha256()
+            with open(path, 'rb') as f:
+                for chunk in iter(lambda: f.read(1024 * 1024), b''):
+                    h.update(chunk)
+            return h.hexdigest()
+        for rel, path in KRAKEN_PAYLOADS:
+            info = KRAKEN_OPTIONAL_DOWNLOADS.get(path.name)
+            if path.is_file():
+                if not info:
+                    continue
+                url, size, want = info
+                if path.stat().st_size == size and sha256_of(path) == want:
+                    continue
+                say('  replacing invalid %s ...' % path.name)
+                path.unlink()
+            if not info:
+                raise RuntimeError('missing bundled Kraken payload %s (%s)' % (relpath(path), rel))
+            url, size, want = info
+            say('  downloading %s (%d MB) from Kraken release...' % (path.name, size // (1024 * 1024)))
+            tmp = Path(str(path) + '.tmp')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            req = urllib.request.Request(url, headers={'User-Agent': 'TLG-Jailbreak/1.3'})
+            with urllib.request.urlopen(req, timeout=300) as r, open(tmp, 'wb') as f:
+                shutil.copyfileobj(r, f)
+            if tmp.stat().st_size != size or sha256_of(tmp) != want:
+                tmp.unlink(missing_ok=True)
+                raise RuntimeError('downloaded %s failed size/SHA-256 verification' % path.name)
+            os.replace(tmp, path)
+
     def install_tile_phase(self):
         try:
             problems = self.preflight_tile(strict=False)
@@ -1268,6 +1345,7 @@ class Runner:
             boot_path = resolve_bootstrapper()
             if boot_path is None:
                 raise RuntimeError('bootstrapper missing: %s or .lzma' % relpath(BOOTSTRAPPER))
+            self.ensure_kraken_payloads()
             self.ensure_kraken_helper()
             self.helper_rmtree('TLG-Tile/ready-ok')
             self.helper_rmtree('TLG-Tile/ready-error')
@@ -1277,12 +1355,13 @@ class Runner:
                 ('TLG-Tile/shellui-toolbox.elf', KRAKEN_SHELLUI),
                 ('TLG-Tile/inkjet-files.elf', KRAKEN_HELPER),
                 ('TLG-Tile/tile-installer.elf', TILE_ELF),
+                ('TLG-Tile/kraken-tile.elf', TILE_KRAKEN_ELF),
             ] + list(KRAKEN_PAYLOADS)
             self.helper_unpack(files)
-            nonce = os.urandom(8).hex()
-            self.launch_socksrv(TILE_INSTALLER_REMOTE, '--nonce=' + nonce)
-            say('  installer launched; waiting for offline page cache marker...')
+            say('  launching %s over TCP 9021...' % TILE_ELF.name)
             timeout = getattr(self.args, 'tile_timeout', 120)
+            self.launch_tile_raw(TILE_ELF, timeout)
+            say('  installer launched; waiting for offline page cache marker...')
             deadline = time.time() + timeout
             started = time.time()
             last_note = time.time()

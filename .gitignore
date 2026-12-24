@@ -15,3 +15,7 @@ artifacts/aniketoshen-1400/bootstrapper.elf
 artifacts/aniketoshen-1400/bootstrapper.elf.tmp
 work/TLG-Tile/build/
 work/TLG-Tile/**/__pycache__/
+
+# Large Kraken payloads fetched on demand by run_1410_hen.py (pinned hashes)
+artifacts/kraken-payloads/orbit-store.elf
+artifacts/kraken-payloads/recompstore-installer.elf

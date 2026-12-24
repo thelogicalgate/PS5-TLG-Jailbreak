@@ -199,7 +199,9 @@ By default the runner installs and caches:
   Payload Deck UI with Payloads / Packages / Updates / Saved / Bookmarks tabs)
   and helper files under `/data/homebrew/TLG-Tile/`: merged 14.10 kstuff P3,
   AniketosHEN 2.1 bootstrapper, ShellUI reset helper, bundled Kraken payload
-  ELFs, a local HTTP status bridge (TCP 9050), and the tile installer.
+  ELFs (including Orbit Store 1.9.7 and RecompStore Installer, fetched on
+  demand with pinned hashes), a local HTTP status bridge (TCP 9050), and the
+  tile installer.
 - the **Kraken Auto Loader** tile (`KRKN00001`, installed by the TLG launcher's
   **Install / Manage with Kraken** button when you first run **Jailbreak**; it
   opens the cached offline deck at `http://127.0.0.1:18194/app/inkjet/index.html`).

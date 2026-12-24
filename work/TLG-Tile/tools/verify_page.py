@@ -166,7 +166,7 @@ def check_launcher():
         'tlgOfflineLoadHen',
         'kstuff.elf?pipe=0',
         'bootstrapper.elf?pipe=0',
-        'tile-installer.elf?pipe=0&args=--kraken-only',
+        'kraken-tile.elf?pipe=0',
         'MotoSquid',
     ):
         if needle not in source:

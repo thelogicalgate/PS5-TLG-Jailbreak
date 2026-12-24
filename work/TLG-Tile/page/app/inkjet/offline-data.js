@@ -204,7 +204,7 @@ window.TLG_OFFLINE_DATA = {
   {
    "id": "orbit-store",
    "name": "Orbit Store 1.9.7 (Kraken service)",
-   "description": "Orbit Store service patched for 14.00 with 0777 extraction/copy, PS5 announcement and in-app updates disabled. (not bundled offline)",
+   "description": "Orbit Store service patched for 14.00 with 0777 extraction/copy, PS5 announcement and in-app updates disabled. (bundled offline)",
    "category": "utilities",
    "source": "https://github.com/saawant12/orbit-store-ps5",
    "license": "GPL-3.0-or-later",
@@ -221,12 +221,12 @@ window.TLG_OFFLINE_DATA = {
      "note": "Verified as HEN autostart payload on retail 14.00; service API on port 34177."
     }
    ],
-   "notes": "60 MB HEN service payload; install PPSA99177.ffpkg in /data/homebrew and the global fakelib separately. Kraken build disables service/TV app update offers and points announcements to the Kraken feed (\"Orbit is now on PS5!\"); update via Payload Deck Reinstall. Downloads from the Kraken v1.1.0 release and is hash-checked."
+   "notes": "60 MB HEN service payload; install PPSA99177.ffpkg in /data/homebrew and the global fakelib separately. Kraken build disables service/TV app update offers and points announcements to the Kraken feed (\"Orbit is now on PS5!\"); update via Payload Deck Reinstall. Downloads from the Kraken v1.1.0 release and is hash-checked. Bundled in the offline TLG deck."
   },
   {
    "id": "recompstore-installer",
    "name": "RecompStore Installer (14.00)",
-   "description": "Standalone installer/update ELF for the RecompStore folder app and its rebuilt payloads. (not bundled offline)",
+   "description": "Standalone installer/update ELF for the RecompStore folder app and its rebuilt payloads. (bundled offline)",
    "category": "utilities",
    "source": "https://github.com/elripalda/RecompStore",
    "license": "GPL-3.0-or-later",
@@ -242,7 +242,7 @@ window.TLG_OFFLINE_DATA = {
      "note": "Store UI, rebuilt launcher and copier verified on 14.00; full-installer runtime path still pending."
     }
    ],
-   "notes": "Needs AniketosHEN allowlist PPSA92000 and ShadowMountPlus. Installs /data/homebrew/PPSA92000 with 0777 modes and embeds the update-locked package. Downloaded from the Kraken v1.1.0 release and hash-checked."
+   "notes": "Needs AniketosHEN allowlist PPSA92000 and ShadowMountPlus. Installs /data/homebrew/PPSA92000 with 0777 modes and embeds the update-locked package. Downloaded from the Kraken v1.1.0 release and hash-checked. Bundled in the offline TLG deck."
   },
   {
    "id": "mount-retro",
@@ -423,12 +423,11 @@ window.TLG_OFFLINE_DATA = {
   "garlic-savemgr": "/data/homebrew/TLG-Tile/payloads/garlic-savemgr.elf",
   "web-file-manager": "/data/homebrew/TLG-Tile/payloads/web-file-manager.elf",
   "shadowmountplus": "/data/homebrew/TLG-Tile/payloads/shadowmountplus.elf",
-  "mount-retro": "/data/homebrew/TLG-Tile/payloads/mount-retro.elf"
+  "mount-retro": "/data/homebrew/TLG-Tile/payloads/mount-retro.elf",
+  "orbit-store": "/data/homebrew/TLG-Tile/payloads/orbit-store.elf",
+  "recompstore-installer": "/data/homebrew/TLG-Tile/payloads/recompstore-installer.elf"
  },
- "unavailable": {
-  "orbit-store": "This payload is not bundled in the offline deck; use the PC-hosted Kraken tooling to download it.",
-  "recompstore-installer": "This payload is not bundled in the offline deck; use the PC-hosted Kraken tooling to download it."
- },
+ "unavailable": {},
  "packageTargets": {
   "prospero-store": "/data/homebrew/PPSA99000",
   "retroarch": "/data/homebrew/PPSA99169",

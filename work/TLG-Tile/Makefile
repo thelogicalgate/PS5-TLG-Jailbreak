@@ -30,10 +30,12 @@ CRT_CFLAGS := -ffreestanding -fno-builtin -nostdlib -fPIC -target x86_64-sie-ps5
               -fvisibility-nodllstorageclass=default -Wall -fms-extensions -Wno-microsoft-anon-tag -O1
 
 ELF := $(BUILD)/tlg-tile-installer.elf
+KRAKEN_ELF := $(BUILD)/kraken-tile.elf
+KRAKEN_OBJ := $(BUILD)/obj/kraken_only_main.o $(BUILD)/obj/tile.o $(BUILD)/obj/util.o $(BUILD)/obj/log.o $(BUILD)/obj/gen/icon0.o
 
 .PHONY: all clean page
 
-all: $(DIST)/tlg-tile-installer.elf
+all: $(DIST)/tlg-tile-installer.elf $(DIST)/kraken-tile.elf
 
 page: $(BUILD)/page/cache.appcache
 
@@ -69,6 +71,14 @@ $(ELF): $(OBJ) $(CRT1)
 	$(CC) $(CFLAGS) -nostartfiles -o $@ $(OBJ) $(CRT1) $(LDLIBS)
 
 $(DIST)/tlg-tile-installer.elf: $(ELF)
+	@mkdir -p $(DIST)
+	cp $< $@
+	$(STRIP) $@
+
+$(KRAKEN_ELF): $(KRAKEN_OBJ) $(CRT1)
+	$(CC) $(CFLAGS) -nostartfiles -o $@ $(KRAKEN_OBJ) $(CRT1) $(LDLIBS)
+
+$(DIST)/kraken-tile.elf: $(KRAKEN_ELF)
 	@mkdir -p $(DIST)
 	cp $< $@
 	$(STRIP) $@

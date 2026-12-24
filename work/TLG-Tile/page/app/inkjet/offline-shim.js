@@ -312,7 +312,7 @@
       ensureBridge();
       reach(LOADER + "/", 1200).then(function (up) {
         if (!up) { reply(xhr, 503, { ok: false, error: "Jailbreak loader TCP 9021 is not up." }, async); return null; }
-        return fireLoader("/data/homebrew/TLG-Tile/tile-installer.elf?pipe=0&args=--kraken-only", 30000).then(function () {
+        return fireLoader(DIR + "kraken-tile.elf?pipe=0", 30000).then(function () {
           return sleep(6000);
         }).then(function () {
           reply(xhr, 200, { ok: true, state: "installed" }, async);
