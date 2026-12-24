@@ -4,6 +4,9 @@
 int tile_write_files(void);
 int tile_register(void);
 int tile_files_present(void);
+int kraken_write_files(void);
+int kraken_register(void);
+int kraken_files_present(void);
 void tile_browser_cache_repair(void);
 int tile_open_browser(const char *url);
 void tile_notify(const char *msg);

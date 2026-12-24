@@ -75,6 +75,14 @@ static void publish_ready(const char *status, const char *reason,
     } else {
         tlg_log_write("tile: marker written status=%s cached=%d nonce=%s",
                       status, cached ? 1 : 0, g_nonce);
+        (void)tlg_make_dirs(TLG_HOMEBREW_DIR, 0755);
+        if (strcmp(status, "ready") == 0) {
+            unlink(TLG_READY_ERROR_PATH);
+            (void)tlg_write_atomic(TLG_READY_OK_PATH, marker.bytes, marker.len, 0644);
+        } else {
+            unlink(TLG_READY_OK_PATH);
+            (void)tlg_write_atomic(TLG_READY_ERROR_PATH, marker.bytes, marker.len, 0644);
+        }
     }
     tlg_buf_free(&marker);
 }
@@ -92,9 +100,12 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
     syscall(SYS_thr_set_name, -1, "tlg-tile.elf");
 
+    int kraken_only = 0;
     for (int i = 1; i < argc; i++) {
         if (strncmp(argv[i], "--nonce=", 8) == 0)
             clean_nonce(argv[i] + 8);
+        else if (strcmp(argv[i], "--kraken-only") == 0)
+            kraken_only = 1;
     }
 
     if (tlg_make_dirs(TLG_DATA_DIR, 0755) != 0) {
@@ -102,7 +113,26 @@ int main(int argc, char **argv)
         return 1;
     }
     tlg_log_init();
+
+    if (kraken_only) {
+        tlg_log_write("tile: kraken-only install/update requested");
+        if (kraken_write_files() != 0)
+            return abort_with_error("kraken_write_failed", 0, 0);
+        int krc = kraken_register();
+        if (krc != 0) {
+            char reason[64];
+            snprintf(reason, sizeof(reason), "kraken_register_failed_0x%08x", (unsigned)krc);
+            return abort_with_error(reason, 0, 0);
+        }
+        tlg_log_write("tile: Kraken Auto Loader ready");
+        publish_ready("ready", "kraken_only", 1, 1, 1);
+        tile_notify("Kraken Auto Loader ready");
+        return 0;
+    }
+
     unlink(TLG_READY_PATH);
+    unlink(TLG_READY_OK_PATH);
+    unlink(TLG_READY_ERROR_PATH);
     tlg_log_write("tile: installer starting version=%s nonce=%s", TLG_VERSION, g_nonce);
 
     int bootstrapper = tlg_is_file(TLG_BOOTSTRAPPER_PATH) ? 1 : 0;

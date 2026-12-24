@@ -1460,12 +1460,10 @@ async function elfldrCallEntry() {
 }
 
 // ---------------------------------------------------------------------------
-// Start AniketosHEN through socksrv 9021 (standalone, no PS5-Tools backend)
+// Handoff to the offline Kraken / Inkjet deck on socksrv 9021
 // ---------------------------------------------------------------------------
 
 var LOADER = 'http://127.0.0.1:9021';
-var HEN_API = 'http://127.0.0.1:5055';
-var BOOTSTRAPPER = '/data/homebrew/TLG-Tile/bootstrapper.elf';
 
 function reach(url, ms) {
   return new Promise(function (resolve) {
@@ -1486,63 +1484,31 @@ async function pollReach(url, totalMs, gapMs) {
   }
 }
 
-function tlgHenReady() {
-  try { rotate_process = function () {}; } catch (ignore_rotate) {}
-  tlgLog('[DONE] HEN ready — you may close this page.');
-  tlgLog('[TIP] Reopen the TLG tile on the Home screen after reboot to run again.');
-  try {
-    var bar = document.getElementById('tlgBar');
-    if (bar) {
-      bar.style.background = '#b8f5c8';
-      bar.style.color = '#062b0f';
-      bar.style.fontWeight = 'bold';
-      bar.style.textAlign = 'center';
-      bar.textContent = 'HEN READY — kstuff + FPKG patch requested. You may close this page. Reopen the TLG tile after reboot.';
-    }
-    var term = document.getElementById('tlgTerm');
-    if (term) {
-      term.style.background = 'rgba(4, 28, 12, 0.94)';
-      term.style.color = '#b8f5c8';
-    }
-    document.title = 'HEN READY';
-  } catch (ignore_ui) {}
-}
-
-async function launchHen() {
-  tlgLog('[HEN] waiting for ELF loader on TCP 9021');
-  if (!(await pollReach(LOADER + '/', 20000, 500))) throw new Error('TCP 9021 listener did not come up');
-  tlgLog('[HEN] loader is up; starting AniketosHEN bootstrapper');
-  var bootUrl = LOADER + BOOTSTRAPPER + '?pipe=0';
-  try {
-    await fetch(bootUrl, { mode: 'no-cors', cache: 'no-store' });
-  } catch (e0) {
-    // The socksrv writes headers before loading the 46 MB file; a transport
-    // reset after spawning still leaves the request delivered.
-    tlgLog('[HEN] bootstrapper request transport: ' + (e0 && e0.message ? e0.message : e0));
-  }
-  tlgLog('[HEN] waiting for AniketosHEN API 5055');
-  if (!(await pollReach(HEN_API + '/api/v1/health', 120000, 1000))) {
-    throw new Error('AniketosHEN API 5055 did not come up (is ' + BOOTSTRAPPER + ' installed?)');
-  }
-  // Let the control channel (9048) and ShellUI settle before reporting ready.
-  await sleep(3000);
-  if (!(await reach(HEN_API + '/api/v1/health', 3000))) {
-    throw new Error('AniketosHEN API 5055 stopped answering');
-  }
-  tlgLog('[KSTUFF] loading kstuff + FPKG patch');
-  try {
-    await fetch(LOADER + '/data/homebrew/TLG-Tile/kstuff.elf?pipe=0', { mode: 'no-cors', cache: 'no-store' });
-  } catch (ek) {
-    tlgLog('[KSTUFF] request transport: ' + (ek && ek.message ? ek.message : ek));
-  }
-  await sleep(5000);
-  tlgLog('[OK] kstuff requested; FPKG patch installs shortly');
-  tlgHenReady();
-}
-
 // ---------------------------------------------------------------------------
 // Entry points
 // ---------------------------------------------------------------------------
+
+// TLG's offline tile is the reliable exploit entry only. After the jailed
+// loader is up it hands off to the bundled Kraken / Inkjet offline deck, which
+// installs the Auto Loader tile and loads AniketosHEN 2.1 + kstuff on demand.
+async function tlgJailbreakReady() {
+  tlgLog('[OK] root/JIT caps and ELF loader are ready');
+  tlgLog('[HANDOFF] opening Kraken / Inkjet post-jailbreak deck');
+  try { rotate_process = function () {}; } catch (ignore_rotate) {}
+  try {
+    var bar = document.getElementById('tlgBar');
+    if (bar) {
+      bar.style.background = '#cfe6ff';
+      bar.style.color = '#061426';
+      bar.style.fontWeight = 'bold';
+      bar.textContent = "JAILBROKEN — opening Kraken Auto Loader / Inkjet (offline)...";
+    }
+    document.title = 'JAILBROKEN';
+  } catch (ignore_ui) {}
+  await pollReach(LOADER + '/', 30000, 500);
+  await sleep(800);
+  location.href = 'http://127.0.0.1:18194/app/inkjet/index.html?install=1';
+}
 
 var TLG_RUNNING = false;
 
@@ -1599,7 +1565,7 @@ async function tlgMain() {
     await elfldrCallEntry();
     tlgLog('[OK] elfldr entry returned payloadout=0');
 
-    await launchHen();
+    await tlgJailbreakReady();
   } catch (e) {
     tlgLog('[STOPPED] ' + (e && e.message ? e.message : String(e)));
     try { if (typeof logger !== 'undefined' && logger.error) logger.error((e && e.stack) || String(e)); } catch (ignore_log) {}

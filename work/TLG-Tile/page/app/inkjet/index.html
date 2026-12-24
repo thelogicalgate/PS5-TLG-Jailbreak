@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Inkjet — Kraken Post-Jailbreak Deck (Offline)</title>
+<link rel="stylesheet" href="/app/inkjet/style.css">
+</head>
+<body>
+<main class="deck">
+  <header class="hero">
+    <img class="logo" src="/app/inkjet/icon.png" alt="">
+    <div>
+      <p class="eyebrow">Kraken post-jailbreak workflow · offline</p>
+      <h1>INKJET</h1>
+      <p class="sub">AniketosHEN 2.1 · kstuff-ng P3 · FPKG/FSELF support</p>
+    </div>
+  </header>
+
+  <p id="state" class="state" role="status">Checking local jailbreak listener…</p>
+
+  <section class="panel">
+    <h2>Post-jailbreak</h2>
+    <p class="hint">TLG's Jailbreak opens TCP 9021 offline. This deck sends the bundled Kraken payload files from the console's own storage — no PC host, DNS, or network is required.</p>
+    <div class="actions">
+      <button id="load-hen" class="primary" type="button" disabled>Load HEN + kstuff</button>
+      <button id="load-kstuff" type="button" disabled>Load kstuff only</button>
+      <button id="reset-shellui" type="button" disabled>Reset ShellUI</button>
+    </div>
+    <div id="log" class="log" aria-live="polite"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Bundled payloads</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>AniketosHEN 2.1</h3>
+        <p>Kraken's 14.00 port with the ShellUI watchdog, filesystem safety fixes and no-TF kstuff process detection.</p>
+        <span class="tag">bootstrapper.elf</span>
+      </article>
+      <article class="card">
+        <h3>kstuff-ng P3 · 14.10 merge</h3>
+        <p>No-TF P3 FPKG/FSELF hooks, TLG's 14.10 crypt/ClearKey fixes, and Kraken's syscall-path mprotect fix for libretro/FPKG core loading.</p>
+        <span class="tag">kstuff.elf</span>
+      </article>
+      <article class="card">
+        <h3>FPKG / fake-SELF launch</h3>
+        <p>Load HEN + kstuff to arm FPKG crypto and FSELF hooks. Keep the console off PSN and use a throw-away profile.</p>
+        <span class="tag">kstuff P3</span>
+      </article>
+      <article class="card">
+        <h3>Reset ShellUI</h3>
+        <p>Restarts SceShellUI and asks the AniketosHEN daemon to re-inject the Toolbox if the overlay disappears.</p>
+        <span class="tag">shellui-toolbox.elf</span>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    <button id="open-tlg" type="button">Open TLG's Jailbreak</button>
+    <p class="credit">Kraken Auto Loader / Inkjet post-jailbreak workflow by <strong>MotoSquid</strong> (<a href="https://github.com/MotoSquid/PS5-Kraken-Jailbreak">PS5-Kraken-Jailbreak</a>), with mja00's kstuff-ng no-TF work and the AniketosHEN contributors. Offline tile packaging by TLG's Jailbreak. Not endorsed by or affiliated with Sony Interactive Entertainment.</p>
+  </footer>
+</main>
+<script src="/app/inkjet/app.js"></script>
+</body>
+</html>

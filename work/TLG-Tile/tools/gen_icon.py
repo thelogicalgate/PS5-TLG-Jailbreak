@@ -13,24 +13,33 @@ def format_blob(name, payload):
 
 
 def main():
-    if len(sys.argv) != 3:
-        sys.stderr.write("usage: gen_icon.py <png> <out.c>\n")
+    if len(sys.argv) not in (3, 4):
+        sys.stderr.write("usage: gen_icon.py <tlg-png> [kraken-png] <out.c>\n")
         return 2
-    source, output_path = sys.argv[1], sys.argv[2]
-    with open(source, "rb") as fh:
-        payload = fh.read()
+    if len(sys.argv) == 3:
+        sources = [("tlg_icon0_png", sys.argv[1])]
+        output_path = sys.argv[2]
+    else:
+        sources = [("tlg_icon0_png", sys.argv[1]), ("kraken_icon0_png", sys.argv[2])]
+        output_path = sys.argv[3]
 
     parent = os.path.dirname(output_path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    lines = format_blob("tlg_icon0_png", payload)
-    lines.append("const unsigned int tlg_icon0_png_len = %du;" % len(payload))
+    lines = []
+    total = 0
+    for symbol, source in sources:
+        with open(source, "rb") as fh:
+            payload = fh.read()
+        total += len(payload)
+        lines.extend(format_blob(symbol, payload))
+        lines.append("const unsigned int %s_len = %du;" % (symbol, len(payload)))
 
     tmp = output_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     os.replace(tmp, output_path)
-    print("gen_icon: %d bytes -> %s" % (len(payload), os.path.relpath(output_path)))
+    print("gen_icon: %d bytes -> %s" % (total, os.path.relpath(output_path)))
     return 0
 
 

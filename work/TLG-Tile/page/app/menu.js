@@ -24,7 +24,9 @@
   });
 
   var jbButton = byId("jb");
+  var krakenButton = byId("kraken");
   var openButton = byId("open");
+  var jailbroken = false;
   var methodSelect = byId("method");
   var statusLine = byId("status");
   var fwLine = byId("fw");
@@ -82,33 +84,39 @@
   }
 
   jbButton.textContent = L.t("launcher.jailbreak");
+  krakenButton.textContent = L.t("launcher.kraken");
   openButton.textContent = L.t("launcher.open");
   fwLine.textContent = fwLabel ? L.t("launcher.firmware", { v: fwLabel }) : "";
   showStatus("launcher.checking");
   setBusy(true);
 
-  jbButton.addEventListener("click", function () {
+  function startJailbreak(next) {
     setBusy(true);
+    try { sessionStorage.setItem("tlgNext", next || "kraken"); } catch (ignore_storage) {}
     var method = pickMethod();
     if (!method) {
       showStatus("launcher.unsupported", { v: fwLabel });
+      setBusy(false);
       return;
     }
     location.href = L.base + (method.page || "jailbreak.html#" + encodeURIComponent(method.id));
+  }
+
+  function openKraken() {
+    setBusy(true);
+    showStatus("launcher.kraken_opening");
+    location.href = "/app/inkjet/index.html?install=1";
+  }
+
+  jbButton.addEventListener("click", function () { startJailbreak("kraken"); });
+
+  krakenButton.addEventListener("click", function () {
+    if (krakenButton.disabled) return;
+    if (jailbroken) openKraken();
+    else startJailbreak("kraken");
   });
 
-  openButton.addEventListener("click", function () {
-    setBusy(true);
-    showStatus("launcher.starting");
-    Net.startApp(false).then(function (running) {
-      if (running) {
-        Net.openApp(false);
-        return;
-      }
-      showStatus("launcher.start_failed");
-      setBusy(false);
-    });
-  });
+  openButton.addEventListener("click", function () { openKraken(); });
 
   Net.appUp().then(function (appRunning) {
     if (appRunning) {
@@ -122,29 +130,31 @@
 
     var loaderRunning = state[0];
     var pageCached = state[1];
+    jailbroken = !!loaderRunning;
 
     jbButton.hidden = false;
-    openButton.hidden = false;
+    krakenButton.hidden = false;
+    openButton.hidden = true;
 
     if (loaderRunning) {
       jbButton.hidden = true;
-      openButton.className = "primary";
-      showStatus("launcher.jailbroken");
+      krakenButton.className = "primary";
+      showStatus("launcher.kraken_ready");
       setBusy(false);
-      openButton.focus();
+      krakenButton.focus();
       return;
     }
 
-    openButton.disabled = true;
-
     if (!available.length) {
       jbButton.hidden = true;
+      krakenButton.hidden = true;
       showStatus("launcher.unsupported", { v: fwLabel });
       return;
     }
 
     if (!pageCached) {
       jbButton.hidden = true;
+      krakenButton.hidden = true;
       showStatus("launcher.not_saved");
       return;
     }
@@ -152,6 +162,7 @@
     populateMethods();
     showStatus("launcher.not_jailbroken");
     jbButton.disabled = false;
+    krakenButton.disabled = false;
     methodSelect.disabled = false;
     jbButton.focus();
   });

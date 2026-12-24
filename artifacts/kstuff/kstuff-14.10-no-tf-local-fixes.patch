@@ -1,6 +1,21 @@
+diff --git a/Makefile b/Makefile
+index 83fa096..25300da 100644
+--- a/Makefile
++++ b/Makefile
+@@ -153,7 +153,7 @@ $(FPKG_EMBED_OBJ): src/fpkg/fpkg_msgbuf_embed.S src/fpkg/fpkg_msgbuf_embed.inc $
+ 
+ $(FPKG_BUILD)/fpkg_bootstrap_worker.bin: src/fpkg/fpkg_bootstrap_worker.S src/fpkg/fpkg_bootstrap_layout.h | $(FPKG_BUILD)
+ 	$(FPKG_A53_CC) --target=aarch64-none-elf -Isrc/fpkg -x assembler-with-cpp -c $< -o $(FPKG_BUILD)/fpkg_bootstrap_worker.o
+-	$(FPKG_A53_LD) --target=aarch64-none-elf -Wl,-e,fpkg_write_blob_start -Wl,-Ttext,0 -nostdlib -o $(FPKG_BUILD)/fpkg_bootstrap_worker.elf $(FPKG_BUILD)/fpkg_bootstrap_worker.o
++	$(FPKG_A53_LD) --target=aarch64-none-elf -fuse-ld=lld -Wl,-e,fpkg_write_blob_start -Wl,-Ttext,0 -Wl,--image-base=0 -nostdlib -o $(FPKG_BUILD)/fpkg_bootstrap_worker.elf $(FPKG_BUILD)/fpkg_bootstrap_worker.o
+ 	$(FPKG_A53_OBJCOPY) -O binary --only-section=.text $(FPKG_BUILD)/fpkg_bootstrap_worker.elf $@
+ 	@test $$(wc -c < $@) -eq 912
+ 
+diff --git a/src/core/core_main.c b/src/core/core_main.c
+index 3d4691f..c6c453b 100644
 --- a/src/core/core_main.c
 +++ b/src/core/core_main.c
-@@ -1084,12 +1084,31 @@
+@@ -1085,12 +1085,31 @@ static int install_shellcore_fpkg_hook(
                                   &fpkg_umount_entry))
          return shellcore_fpkg_fail("fpkg scope: wrapper placeholders mismatch");
  
@@ -36,7 +51,28 @@
      if(remote_syscall(pid, SYS_mlock, wrapper_base,
                        SHELLCORE_FPKG_WRAPPER_MAP_SIZE, 0, 0, 0, 0))
      {
-@@ -2194,8 +2213,25 @@
+@@ -2058,16 +2077,16 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
+ #ifdef USE_INT3_SYSCALL_HOOK
+ #if KSTUFF_KELF_NO_TF
+     // Every other hook arms kernel debug-register breakpoints, whose #DB never comes back on 14.xx; only the getppid kekcall gate is safe.
+-    static const int syscalls_to_hook_for_ps4[] = { SYS_getppid };
+-    static const int syscalls_to_hook_for_ps5[] = { SYS_getppid };
++    static const int syscalls_to_hook_for_ps4[] = { SYS_getppid, SYS_mprotect };
++    static const int syscalls_to_hook_for_ps5[] = { SYS_getppid, SYS_mprotect };
+ #if KSTUFF_FPKG_P2
+     // FPKG nmount arms the SblPfs:sx poison and its exit frame disarms it; neither touches a debug register.
+     static const int extra_syscalls_to_hook_for_shellcore[] = { SYS_getppid, SYS_nmount, SYS_unmount };
+ #else
+     static const int extra_syscalls_to_hook_for_shellcore[] = { SYS_getppid };
+ #endif
+-    static const int num_syscalls_to_hook_for_ps4 = 1;
+-    static const int num_syscalls_to_hook_for_ps5 = 1;
++    static const int num_syscalls_to_hook_for_ps4 = sizeof(syscalls_to_hook_for_ps4) / sizeof(syscalls_to_hook_for_ps4[0]);
++    static const int num_syscalls_to_hook_for_ps5 = sizeof(syscalls_to_hook_for_ps5) / sizeof(syscalls_to_hook_for_ps5[0]);
+     static const int num_extra_syscalls_to_hook_for_shellcore = sizeof(extra_syscalls_to_hook_for_shellcore) / sizeof(extra_syscalls_to_hook_for_shellcore[0]);
+ #else
+     static const int syscalls_to_hook_for_ps4[] = {
+@@ -2195,8 +2214,25 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
      copyin(offsets.sysentvec_ps4 + 14, &(const uint16_t[1]){0xdeb7}, 2); //ps4 sysentvec
  #endif
  #if KSTUFF_KELF_NO_TF
@@ -64,9 +100,24 @@
  #else
      copyin(offsets.crypt_singleton_array + 11*8 + 2*8 + 6, &(const uint16_t[1]){0xdeb7}, 2); //crypt xts
      copyin(offsets.crypt_singleton_array + 11*8 + 9*8 + 6, &(const uint16_t[1]){0xdeb7}, 2); //crypt hmac
+diff --git a/src/fpkg/fpkg_manager.c b/src/fpkg/fpkg_manager.c
+index c6def24..315f057 100644
+--- a/src/fpkg/fpkg_manager.c
++++ b/src/fpkg/fpkg_manager.c
+@@ -18,6 +18,8 @@
+ #include <unistd.h>
+ 
+ #include <ps5/kernel.h>
++int32_t kernel_get_secflags(uint32_t* secflags);
++int32_t kernel_set_secflags(uint32_t secflags);
+ 
+ #include "utils.h"
+ #include "krw_lock.h"
+diff --git a/src/uelf/fpkg.c b/src/uelf/fpkg.c
+index 8898079..1e8074e 100644
 --- a/src/uelf/fpkg.c
 +++ b/src/uelf/fpkg.c
-@@ -1861,6 +1861,8 @@
+@@ -1862,6 +1862,8 @@ int try_handle_fpkg_mailbox(uint64_t* regs, uint64_t lr)
  enum {
      /* 14.22 verifyImage: `call sx_xlock` returns to 0x8048ec8e, the mailbox call to 0x8048ee44; the low region is identical on 14.00. */
      FPKG_P2_LOCK_RETURN_DELTA = 0x1b6,
@@ -75,7 +126,7 @@
      /* 14.22 sceSblPfsClearKey: `call sx_xlock` returns to 0x80490088, 0x259 before clear_key_missing (0x804902e1) and 0x386 before the first mailbox lr (0x8049040e). */
      FPKG_P2_CLEAR_LOCK_RETURN_DELTA = 0x259,
      FPKG_P2_CLEAR_MAILBOX_LR_DELTA = 0x386,
-@@ -1893,6 +1895,12 @@
+@@ -1894,6 +1896,12 @@ enum {
      FPKG_P2_FAIL_CLEAR_SCOPE = 1 << 12,
      FPKG_P2_FAIL_CLEAR_FRAME = 1 << 13,
      FPKG_P2_FAIL_CLEAR_UNTRACKED = 1 << 14,
@@ -88,12 +139,10 @@
  };
  
  static uint64_t fpkg_p2_lock_return(void)
-@@ -1904,6 +1912,16 @@
-         return 0;
-     return (uint64_t)sceSblServiceMailbox_lr_verifyImage
+@@ -1907,6 +1915,16 @@ static uint64_t fpkg_p2_lock_return(void)
           - FPKG_P2_LOCK_RETURN_DELTA;
-+}
-+
+ }
+ 
 +static uint64_t fpkg_p2_super_lock_return(void)
 +{
 +    const struct fpkg_firmware_profile* profile = get_fpkg_profile();
@@ -102,10 +151,12 @@
 +        return 0;
 +    return (uint64_t)sceSblServiceMailbox_lr_verifySuperBlock
 +         - FPKG_P2_SUPER_LOCK_RETURN_DELTA;
- }
- 
++}
++
  static uint64_t fpkg_p2_clear_lock_return(void)
-@@ -2502,24 +2520,35 @@
+ {
+     if(!fpkg_p2_lock_return())
+@@ -2528,24 +2546,35 @@ static int fpkg_p2_hijack_lock_return(const uint64_t* regs, uint64_t td)
          return 0;
      uint64_t kind = fpkg_scope_for_thread(td) & FPKG_SCOPE_KIND_MASK;
      uint64_t targets[2] = { 0, 0 };
@@ -148,7 +199,7 @@
  }
  
  /*
-@@ -2735,39 +2764,149 @@
+@@ -2768,41 +2797,151 @@ static uint64_t fpkg_p2_emulate_key_index(uint64_t* regs, int cmac)
   * reloads r12, skips the handle free, unlocks SblPfs:sx, checks the canary and
   * returns ebx, so nothing between the lock and the resume needs undoing.
   */
@@ -245,15 +296,16 @@
 +    int fake_cmac = HANDLE_TO_IDX(cmac);
 +    int legacy_fake = 0;
 +    if(!synthetic && fake_xts >= 0 && fake_cmac >= 0 && fake_xts != fake_cmac)
-     {
++    {
 +        uint8_t probe_key[32];
 +        legacy_fake = get_fake_key(fake_xts, probe_key)
 +                   && get_fake_key(fake_cmac, probe_key);
 +    }
 +    // Only the synthetic pair and our legacy fake-key pair miss the kernel key tree; real pairs stay stock.
 +    if(!synthetic && !legacy_fake)
-+    {
+     {
          __atomic_fetch_add(&shared_area.p2_clear.stock, 1, __ATOMIC_RELAXED);
+         KLOGK(KLOGK_ROUTINE, "P2 clear stock td=%lx", td);
          return 0;
      }
 -    const struct fpkg_firmware_profile* abi = get_fpkg_profile();
@@ -295,6 +347,7 @@
      METRIC_INC(clear_key_emulated);
      observe_current_syscall_emulated();
      __atomic_fetch_add(&shared_area.p2_clear.emulated, 1, __ATOMIC_RELAXED);
+     KLOGK(KLOGK_ROUTINE, "P2 clear emulated td=%lx fail=0x%lx", td, failure);
 -    // The synthetic pair was this syscall's only SblPfs:sx target, so the poison stops here instead of at syscall exit.
 +    // ClearKey was this syscall's only SblPfs:sx target, so the poison stops here instead of at syscall exit.
      fpkg_p2_disarm_scope(scope, FPKG_P2_LOCK_SBL);
@@ -310,7 +363,7 @@
      return failure;
  }
  
-@@ -2776,6 +2915,8 @@
+@@ -2811,6 +2950,8 @@ static uint64_t fpkg_p2_tag_return(uint64_t tag)
  {
      if(tag == KSTUFF_FPKG_P2_TAG)
          return fpkg_p2_lock_return();
@@ -319,7 +372,7 @@
      if(tag == KSTUFF_FPKG_P2_CLEAR_TAG)
          return fpkg_p2_clear_lock_return();
      if(tag == (KSTUFF_FPKG_P2_IDX_TAG | FPKG_P2_IDX_XTS))
-@@ -2815,6 +2956,18 @@
+@@ -2850,6 +2991,18 @@ int try_handle_fpkg_p2_return(uint64_t* regs)
                                                       &expected, 0, 0,
                                                       __ATOMIC_ACQ_REL,
                                                       __ATOMIC_ACQUIRE);
@@ -338,7 +391,7 @@
      if(tag == KSTUFF_FPKG_P2_CLEAR_TAG)
      {
          uint64_t failure = owned ? fpkg_p2_emulate_clear_key(regs, scope, td)
-@@ -2882,23 +3035,33 @@
+@@ -2923,23 +3076,33 @@ void handle_fpkg_syscall(uint64_t* regs, int is_nmount, int is_fpkg)
  #if KSTUFF_KELF_NO_TF
      // A DR write raises #SX on 14.xx, so the only per-syscall work left is arming the lock poisons (nmount) or re-reserving indices (unmount).
  #if KSTUFF_FPKG_P2
@@ -380,9 +433,11 @@
                             __ATOMIC_ACQUIRE))
              exit_flags |= SYSCALL_EXIT_FPKG_P2_RESERVE;
          if(exit_flags && start_syscall_with_exit_hook(regs, exit_flags)
+diff --git a/src/uelf/shared_area.h b/src/uelf/shared_area.h
+index 7e62448..143c259 100644
 --- a/src/uelf/shared_area.h
 +++ b/src/uelf/shared_area.h
-@@ -87,6 +87,8 @@
+@@ -174,6 +174,8 @@ struct kstuff_gp_probe
  #define KSTUFF_FPKG_P2_TAG 0xdeb5c0ffee000000ull
  /* Planted over sceSblPfsClearKey's sx_xlock return slot; the low bit keeps it apart from verifyImage's tag so each resumes at its own real return. */
  #define KSTUFF_FPKG_P2_CLEAR_TAG (KSTUFF_FPKG_P2_TAG | 1)
@@ -391,3 +446,100 @@
  /* Planted in the free "kms" index-allocator sx while an FPKG nmount is in flight. */
  #define KSTUFF_IDX_LOCK_POISON 0xdeb4c0ffee000000ull
  /* get_xts_index/get_cmac_index return-slot tag; the low nibble names the getter so the real return survives lost bookkeeping. */
+diff --git a/src/uelf/syscall_fixes.c b/src/uelf/syscall_fixes.c
+index 289fdf3..80eb528 100644
+--- a/src/uelf/syscall_fixes.c
++++ b/src/uelf/syscall_fixes.c
+@@ -70,9 +70,92 @@ static void fix_app_wire_flag(uint64_t* regs)
+         (void)copy_u16_to_kernel(appinfo + wire_flag_offset, flags | 0x100);
+ }
+ 
++#if KSTUFF_KELF_NO_TF
++/*
++ * no-TF has no ring-0 #DB, so the old mprotect_fix_start breakpoint cannot
++ * run.  Widen max_protection on the current process's vm_map entries instead
++ * and let the real mprotect syscall update the page tables.  RetroArch's
++ * core loader maps direct memory RW and then calls sceKernelMprotect(RX);
++ * without this, the kernel returns EACCES (0x8002000d).
++ */
++static uint64_t vmem_entry_containing(uint64_t entry, uint64_t addr)
++{
++    for(int i = 0; i < 256 && entry; i++)
++    {
++        uint64_t start = 0, end = 0;
++        if(copy_u64_from_kernel(&start, entry + 0x20)
++        || copy_u64_from_kernel(&end, entry + 0x28))
++            return 0;
++        if(addr < start)
++        {
++            if(copy_u64_from_kernel(&entry, entry + 0x10))
++                return 0;
++        }
++        else if(addr >= end)
++        {
++            if(copy_u64_from_kernel(&entry, entry + 0x18))
++                return 0;
++        }
++        else
++            return entry;
++    }
++    return 0;
++}
++
++static void widen_current_vmem_max_prot(uint64_t addr, uint64_t len, int prot)
++{
++    uint64_t td = 0, proc = 0, vmspace = 0, root = 0;
++    if(!len || addr + len < addr)
++        return;
++    if(copy_current_thread_from_pcpu_cached(&td) || !td
++    || copy_u64_from_kernel(&proc, td + td_proc) || !proc
++    || copy_u64_from_kernel(&vmspace, proc + 0x200) || !vmspace
++    || copy_u64_from_kernel(&root, vmspace + 0x1d0) || !root)
++        return;
++    uint64_t entry = vmem_entry_containing(root, addr);
++    const uint16_t want = (uint16_t)((prot & 7) | 1);
++    for(int i = 0; i < 256 && entry; i++)
++    {
++        uint64_t start = 0;
++        uint16_t max_prot = 0;
++        if(copy_u64_from_kernel(&start, entry + 0x20))
++            return;
++        if(start >= addr + len)
++            break;
++        if(copy_u16_from_kernel(&max_prot, entry + 0x66))
++            return;
++        /* A zero max_protection means "kernel default"; do not narrow it. */
++        if(max_prot && (max_prot & want) != want)
++        {
++            max_prot |= want;
++            if(copy_u16_to_kernel(entry + 0x66, max_prot))
++                return;
++        }
++        if(copy_u64_from_kernel(&entry, entry + 0x08))
++            return;
++    }
++}
++
++static void handle_no_tf_mprotect_syscall(uint64_t* regs)
++{
++    uint64_t addr = 0, len = 0;
++    uint32_t prot = 0;
++    if(!regs[RSI]
++    || copy_u64_from_kernel(&addr, regs[RSI])
++    || copy_u64_from_kernel(&len, regs[RSI] + 8)
++    || copy_u32_from_kernel(&prot, regs[RSI] + 16))
++        return;
++    widen_current_vmem_max_prot(addr, len, (int)prot);
++}
++#endif
++
+ void handle_syscall_fix(uint64_t* regs)
+ {
++#if KSTUFF_KELF_NO_TF
++    handle_no_tf_mprotect_syscall(regs);
++#else
+     start_syscall_with_dbgregs(regs, dbgregs_for_syscall_fix);
++#endif
+ }
+ 
+ int try_handle_syscall_fix_trap(uint64_t* regs)

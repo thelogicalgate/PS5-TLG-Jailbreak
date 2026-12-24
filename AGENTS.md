@@ -127,28 +127,40 @@ python3 run_1410_hen.py --page-timeout 1800
   console and open User's Guide again. Do not manually edit `cn.js`.
 - The runner always resets `beacon/cn.js` to `/* none */\n` on exit and stops
   the host/fake-DNS processes it manages.
-- After HEN verifies, the default run also installs the offline
-  **TLG's Jailbreak** tile (`TLGJ14101`) and uploads the bootstrapper + no-TF
-  kstuff payload to `/data/homebrew/TLG-Tile/`. A short-lived PS5 browser page
-  may open to save the offline AppCache; wait for the runner to report
-  `[DONE] offline tile ready`. If HEN is already running and only the tile
-  needs updating, use `python3 run_1410_hen.py --tile-only`.
+- After the exploit opens TCP 9021, the default run installs the offline files:
+  the **TLG's Jailbreak** tile (`TLGJ14101`), the bundled offline **Kraken
+  Auto Loader / Inkjet** deck and the AniketosHEN 2.1 bootstrapper + merged
+  14.10 kstuff under `/data/homebrew/TLG-Tile/`. It does **not** load HEN
+  automatically; the console-side Kraken deck does that after the user presses
+  **Load HEN + kstuff**. A short-lived PS5 browser page may open to save the
+  offline AppCache; wait for the runner to report `[DONE] offline tiles ready`.
+  If TCP 9021 is already open and only the files need updating, use
+  `python3 run_1410_hen.py --tile-only`.
+- Credit for the post-jailbreak app/workflow belongs to MotoSquid's
+  PS5-Kraken-Jailbreak / Inkjet (MIT), with mja00's kstuff-ng no-TF work and
+  AniketosHEN contributors; do not present it as TLG-authored.
 
 ## 5. Confirm success
 
-A successful run ends with `[DONE] HEN READY ...` and reports:
-
-- daemon / toolbox / ShellUI active on HTTP 5055 and control 9048
-- `kstuff_api_marker` note: `services.kstuff=true` is only an AniketosHEN
-  ready marker and does not prove kstuff is actually running
-- the orchestrator log path
+A successful hosted run ends with `[DONE] offline tiles ready ...` after the
+tile installer reports ready (it no longer ends at `HEN READY`; HEN is loaded
+later from the offline deck). It reports the tile installer/deck upload result
+and the orchestrator log path. On the console, the user opens **TLG's
+Jailbreak** -> **Jailbreak** (or **Install / Manage with Kraken**), which opens
+the offline Kraken / Inkjet deck and installs the **Kraken Auto Loader** tile,
+then presses **Load HEN + kstuff**; HEN should answer on HTTP 5055 / control
+9048.
 
 Tell the user:
 
-- HEN is **per-boot**; a cold reboot loses it. After the offline tile is
-  installed, the user can open **TLG's Jailbreak** on the home screen and press
-  **Jailbreak** to reload the chain offline (no host PC/DNS); otherwise rerun
-  the runner.
+- HEN is **per-boot**; a cold reboot loses it. After the offline tiles are
+  installed, the user opens **TLG's Jailbreak** on the home screen, presses
+  **Jailbreak** (or **Install / Manage with Kraken**) to open the offline
+  Kraken / Inkjet deck, then presses **Load HEN + kstuff**. No host PC/DNS is
+  needed for that step.
+- The Kraken Auto Loader / Inkjet post-jailbreak workflow is MotoSquid's
+  PS5-Kraken-Jailbreak (MIT), with mja00's kstuff-ng no-TF work and AniketosHEN
+  contributors; give them credit.
 - Rest Mode preserves the HEN daemon/ShellUI on the tested path. If the
   Connect web server on 5055 does not answer after resume, toggle the
   Connect/Toolbox web server once.

@@ -43,8 +43,8 @@ $(BUILD)/page/cache.appcache: $(PAGE_SRC) tools/gen_page.py
 $(BUILD)/gen/page_assets.c: $(BUILD)/page/cache.appcache tools/gen_assets.py
 	$(PYTHON) tools/gen_assets.py $(BUILD)/page $@ g_page_assets
 
-$(BUILD)/gen/icon0.c: assets/icon0.png tools/gen_icon.py
-	$(PYTHON) tools/gen_icon.py assets/icon0.png $@
+$(BUILD)/gen/icon0.c: assets/icon0.png assets/kraken-icon0.png tools/gen_icon.py
+	$(PYTHON) tools/gen_icon.py assets/icon0.png assets/kraken-icon0.png $@
 
 $(BUILD)/obj/%.o: src/%.c $(wildcard src/*.h)
 	@mkdir -p $(dir $@)

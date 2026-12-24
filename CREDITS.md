@@ -10,7 +10,12 @@ for research and runtime components:
   original [galberik-userland](https://github.com/Andrew-dll/galberik-userland)
   WebKit exploit chain.
 - **[MotoSquid](https://github.com/MotoSquid)** — PS5 14.00 Debug Menu, 14.10
-  research/probe work, and the source-rebuilt AniketosHEN release assets.
+  research/probe work, the source-rebuilt AniketosHEN release assets, and
+  [PS5-Kraken-Jailbreak / Inkjet](https://github.com/MotoSquid/PS5-Kraken-Jailbreak)
+  (MIT): the Kraken Auto Loader icon/tile, offline post-jailbreak deck workflow,
+  `inkjet-files.elf` helper, ShellUI reset helper, AniketosHEN 2.1 14.00 port
+  and the kstuff syscall-path `mprotect` fix. TLG's offline tile credits and
+  packages this workflow; it is not TLG-authored work.
 - **[marion909](https://github.com/marion909)** — 14.10 debug-menu fork / PR
   work reviewed alongside this path.
 - **[mja00](https://github.com/mja00)** — public PS5 stale-GPU-PTE / PF_ROUTE

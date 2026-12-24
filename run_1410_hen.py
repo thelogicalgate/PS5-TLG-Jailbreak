@@ -13,10 +13,14 @@ What it does on one fresh User's Guide WebContent page:
      stale pages are available (19 needed for kprep + root/JIT caps),
   4. runs kprep757.py prepare -> readchain -> write -> caps (and verifies ids),
   5. loads stock elfldr-v0.28 with fulljit, runs the stub, enters elfldr,
-  6. waits for TCP 9021, sends bootstrapper.elf (keeping the log socket open),
-  7. waits for AniketosHEN web API 5055 / control 9048 and reports status,
-  8. installs/uploads the standalone offline TLG tile + kstuff payload via the
-     HEN API and socksrv 9021, then waits for the offline cache marker.
+  6. waits for TCP 9021, launches the bundled Kraken files helper on TCP 9049,
+     uploads AniketosHEN 2.1 + merged kstuff + ShellUI reset + tile installer
+     to /data/homebrew/TLG-Tile without requiring HEN,
+  7. installs/caches the offline TLG tile and Kraken Auto Loader / Inkjet
+     offline deck through socksrv 9021; HEN is loaded later from the console
+     deck (not by this runner),
+  8. reports the offline-tile result. `--tile-only` refreshes those files while
+     TCP 9021 is open.
 
 Prerequisites on the host:
   * this repository checked out locally (the runner creates /tmp/v19 -> working-set/v19)
@@ -72,6 +76,8 @@ TILE_INSTALLER_REMOTE = TILE_REMOTE_DIR + '/tile-installer.elf'
 TILE_BOOTSTRAPPER_REMOTE = TILE_REMOTE_DIR + '/bootstrapper.elf'
 TILE_KSTUFF = ROOT / 'artifacts' / 'kstuff' / 'kstuff-ng-14.10-notf-fpkgp2.elf'
 TILE_KSTUFF_REMOTE = TILE_REMOTE_DIR + '/kstuff.elf'
+KRAKEN_HELPER = ROOT / 'artifacts' / 'kraken-inkjet-files' / 'inkjet-files.elf'
+KRAKEN_SHELLUI = ROOT / 'artifacts' / 'shellui-reset' / 'shellui-toolbox.elf'
 TILE_DATA_DIR = '/data/TLG-Tile'
 TILE_READY_REMOTE = TILE_DATA_DIR + '/ready'
 TILE_LOG_REMOTE = TILE_DATA_DIR + '/tile.log'
@@ -98,9 +104,7 @@ ETA_PLAN = [
     ('kprep', 240),
     ('elfldr', 40),
     ('tcp9021', 20),
-    ('boot', 60),
-    ('verify', 30),
-    ('tile', 45),
+    ('tile', 75),
 ]
 
 BANNER = r"""
@@ -119,7 +123,7 @@ BANNER = r"""
     PS5Dev, idlesauce, TheOfficialFloW, Gezine, 1nk1, Cryptogenic,
     aydencharles, blackbearreloaded, hammer-83, terrafirma2021, wooolu,
     X-F1REBALL-X, itsPLK, DuskFal1, Helloyunho, jordyidk, shahrilnet,
-    Crypt0s, sleirsgoevy
+    Crypt0s, sleirsgoevy, MotoSquid (Kraken / Inkjet workflow)
 """
 
 
@@ -460,7 +464,7 @@ class Runner:
         if not CMD_FILE.parent.is_dir():
             problems.append('missing beacon directory %s' % relpath(CMD_FILE.parent))
         if not BOOTSTRAPPER.is_file() and not BOOTSTRAPPER_LZMA.is_file():
-            problems.append('missing bootstrapper %s(.lzma) (MotoSquid/AniketosHEN 14.00-aniketoshen-source release asset)' % relpath(BOOTSTRAPPER))
+            problems.append('missing bootstrapper %s(.lzma) (Kraken / AniketosHEN 2.1 14.00 port release asset)' % relpath(BOOTSTRAPPER))
         probe_elf = ROOT / 'document' / 'en' / 'ps5' / 'src' / 'poc' / 'probe757_payload.elf'
         if not probe_elf.is_file():
             problems.append('missing %s (elfldr-v0.28)' % relpath(probe_elf))
@@ -522,10 +526,15 @@ class Runner:
 
     def preflight_tile(self, strict=True):
         problems = []
-        if not TILE_ELF.is_file():
-            problems.append('missing tile installer %s (build work/TLG-Tile: make)' % relpath(TILE_ELF))
-        if not TILE_KSTUFF.is_file():
-            problems.append('missing kstuff payload %s' % relpath(TILE_KSTUFF))
+        checks = [
+            ('tile installer', TILE_ELF, ' (build work/TLG-Tile: make)'),
+            ('kstuff payload', TILE_KSTUFF, ''),
+            ('Kraken files helper', KRAKEN_HELPER, ''),
+            ('ShellUI reset helper', KRAKEN_SHELLUI, ''),
+        ]
+        for label, path, hint in checks:
+            if not path.is_file():
+                problems.append('missing %s %s%s' % (label, relpath(path), hint))
         if not BOOTSTRAPPER.is_file() and not BOOTSTRAPPER_LZMA.is_file():
             problems.append('missing bootstrapper %s(.lzma)' % relpath(BOOTSTRAPPER))
         if problems and strict:
@@ -1121,6 +1130,116 @@ class Runner:
                 out[k.strip()] = v.strip()
         return out
 
+    def ensure_kraken_helper(self):
+        if self.port_open(9049, 0.5):
+            return
+        if not KRAKEN_HELPER.is_file():
+            raise RuntimeError('Kraken files helper missing: %s' % relpath(KRAKEN_HELPER))
+        data = KRAKEN_HELPER.read_bytes()
+        say('  starting Kraken files helper (%d bytes) over TCP 9021...' % len(data))
+        s = socket.create_connection((self.ps5, 9021), timeout=10)
+        s.settimeout(0.5)
+        try:
+            s.sendall(data)
+            deadline = time.time() + 5.0
+            buf = b''
+            while time.time() < deadline:
+                try:
+                    chunk = s.recv(4096)
+                except socket.timeout:
+                    continue
+                if not chunk:
+                    break
+                buf += chunk
+                text = buf.decode('utf8', 'replace')
+                if '[inkjet-files]' in text and ('ready on port' in text or 'already running' in text or 'ERROR' in text):
+                    self.log_raw('\n$ helper: %s\n' % text.strip().replace('\n', ' | ')[:300])
+                    break
+        finally:
+            s.close()
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            if self.port_open(9049, 0.5):
+                return
+            time.sleep(0.25)
+        raise RuntimeError('Kraken files helper did not open TCP 9049')
+
+    def helper_request(self, line, timeout=10.0):
+        s = socket.create_connection((self.ps5, 9049), timeout=5)
+        s.settimeout(timeout)
+        try:
+            s.sendall((line + '\n').encode('ascii'))
+            chunks = bytearray()
+            deadline = time.time() + timeout
+            while time.time() < deadline:
+                try:
+                    chunk = s.recv(8192)
+                except socket.timeout:
+                    break
+                if not chunk:
+                    break
+                chunks.extend(chunk)
+                if b'\n' in chunks:
+                    break
+            text = chunks.decode('utf8', 'replace').strip()
+            if not text:
+                raise RuntimeError('console files helper returned no reply')
+            return text
+        finally:
+            s.close()
+
+    def helper_unpack(self, files):
+        self.ensure_kraken_helper()
+        s = socket.create_connection((self.ps5, 9049), timeout=5)
+        s.settimeout(300)
+        try:
+            s.sendall(b'UNPACK\n')
+            for rel, path in files:
+                data = path.read_bytes()
+                say('  uploading %s (%d bytes) -> /data/homebrew/%s' % (path.name, len(data), rel))
+                s.sendall(('F %s %d\n' % (rel, len(data))).encode('ascii'))
+                view = memoryview(data)
+                for off in range(0, len(data), 1 << 20):
+                    s.sendall(view[off:off + (1 << 20)])
+            s.sendall(b'END\n')
+            chunks = bytearray()
+            deadline = time.time() + 300
+            while time.time() < deadline:
+                try:
+                    chunk = s.recv(8192)
+                except socket.timeout:
+                    break
+                if not chunk:
+                    break
+                chunks.extend(chunk)
+                if b'\n' in chunks:
+                    break
+            text = chunks.decode('utf8', 'replace').strip()
+            if not text.startswith('OK unpacked'):
+                raise RuntimeError('console helper UNPACK failed: %s' % (text[:200] or 'no reply'))
+            self.log_raw('\n$ helper UNPACK -> %s\n' % text)
+        finally:
+            s.close()
+
+    def helper_stat(self, rel):
+        try:
+            reply = self.helper_request('STAT ' + rel, timeout=10.0)
+        except Exception:
+            return None
+        parts = reply.split()
+        if len(parts) >= 3 and parts[0] == 'OK' and parts[1] == '1':
+            try:
+                return int(parts[2])
+            except ValueError:
+                return None
+        return None
+
+    def helper_rmtree(self, rel):
+        try:
+            self.helper_request('RMTREE ' + rel, timeout=10.0)
+        except Exception:
+            pass
+
     def install_tile_phase(self):
         try:
             problems = self.preflight_tile(strict=False)
@@ -1130,21 +1249,22 @@ class Runner:
                 self.detect_ps5()
             if not self.ps5:
                 raise RuntimeError('console IP unknown; pass --ps5 <console-ip>')
-            if not self.port_open(5055, 1.5):
-                raise RuntimeError('HEN API 5055 is not reachable')
-            say('STEP: Installing standalone offline tile (%s on 127.0.0.1:%d)...' % (TILE_TITLE_ID, TILE_PORT))
-            self.hen_ensure_dir(TILE_REMOTE_DIR)
-            self.hen_delete_if_exists(TILE_READY_REMOTE)
+            if not self.port_open(9021, 1.5):
+                raise RuntimeError('TCP 9021 (jailbreak loader) is not reachable; open TLG\'s Jailbreak first')
+            say('STEP: Installing offline TLG tile + Kraken Auto Loader deck files...')
             boot_path = resolve_bootstrapper()
-            local_boot_size = boot_path.stat().st_size
-            boot_stat = self.hen_stat(TILE_BOOTSTRAPPER_REMOTE)
-            if boot_stat is not None and isinstance(boot_stat.get('size'), int) and \
-                    boot_stat.get('size') == local_boot_size:
-                say('  bootstrapper already present at %s (%d bytes)' % (TILE_BOOTSTRAPPER_REMOTE, local_boot_size))
-            else:
-                self.hen_upload(boot_path, TILE_REMOTE_DIR, 'bootstrapper.elf')
-            self.hen_upload(TILE_ELF, TILE_REMOTE_DIR, 'tile-installer.elf')
-            self.hen_upload(TILE_KSTUFF, TILE_REMOTE_DIR, 'kstuff.elf')
+            if boot_path is None:
+                raise RuntimeError('bootstrapper missing: %s or .lzma' % relpath(BOOTSTRAPPER))
+            self.ensure_kraken_helper()
+            self.helper_rmtree('TLG-Tile/ready-ok')
+            self.helper_rmtree('TLG-Tile/ready-error')
+            files = [
+                ('TLG-Tile/bootstrapper.elf', boot_path),
+                ('TLG-Tile/kstuff.elf', TILE_KSTUFF),
+                ('TLG-Tile/shellui-toolbox.elf', KRAKEN_SHELLUI),
+                ('TLG-Tile/tile-installer.elf', TILE_ELF),
+            ]
+            self.helper_unpack(files)
             nonce = os.urandom(8).hex()
             self.launch_socksrv(TILE_INSTALLER_REMOTE, '--nonce=' + nonce)
             say('  installer launched; waiting for offline page cache marker...')
@@ -1152,38 +1272,29 @@ class Runner:
             deadline = time.time() + timeout
             started = time.time()
             last_note = time.time()
-            marker = {}
+            ok = False
+            err = False
             while time.time() < deadline:
-                text = self.hen_get_text(TILE_READY_REMOTE, 8192)
-                marker = self.parse_kv(text)
-                if marker.get('nonce') == nonce and marker.get('status') in ('ready', 'error', 'timeout'):
+                if self.helper_stat('TLG-Tile/ready-ok') is not None:
+                    ok = True
+                    break
+                if self.helper_stat('TLG-Tile/ready-error') is not None:
+                    err = True
                     break
                 if time.time() - last_note > 10:
                     last_note = time.time()
                     say('  ... waiting for tile installer (%s elapsed)' % fmt_secs(time.time() - started))
                 time.sleep(2)
-            else:
-                marker = {}
-            log_tail = ''
+            if err:
+                raise RuntimeError('tile installer reported an error marker (see /data/TLG-Tile/tile.log)')
+            if not ok:
+                raise RuntimeError('tile installer did not report ready within %ss' % timeout)
+            say('  [OK] tile %s installed and offline page cached (v%s)' % (TILE_TITLE_ID, TILE_VERSION))
+            say('  [OK] Kraken Auto Loader offline deck files present')
             try:
-                log_tail = self.hen_get_text(TILE_LOG_REMOTE, 16384)
+                self.helper_request('QUIT', timeout=5.0)
             except Exception:
                 pass
-            if log_tail:
-                self.log_raw('\n--- tile.log ---\n' + log_tail + '\n')
-                if getattr(self.args, 'verbose', False):
-                    for line in log_tail.splitlines()[-20:]:
-                        print('    tile| ' + line[:220], flush=True)
-            if not marker:
-                raise RuntimeError('tile installer did not report ready within %ss' % timeout)
-            if marker.get('status') != 'ready' or marker.get('cached') != '1':
-                raise RuntimeError('tile installer status=%s cached=%s reason=%s' % (
-                    marker.get('status'), marker.get('cached'), marker.get('reason')))
-            if marker.get('registered') != '1':
-                raise RuntimeError('tile registered flag is %s' % marker.get('registered'))
-            say('  [OK] tile %s installed and offline page cached (v%s)' % (TILE_TITLE_ID, TILE_VERSION))
-            if marker.get('bootstrapper') != '1':
-                say('  WARN: bootstrapper was not present at %s when the installer ran' % TILE_BOOTSTRAPPER_REMOTE)
             return True
         except Exception as e:
             self.tile_error = str(e)
@@ -1288,24 +1399,18 @@ class Runner:
             raise RuntimeError('TCP 9021 did not open')
         eta_done('tcp9021')
 
-        # 6. send bootstrapper, keep socket open until HEN reports done
-        eta_begin('boot', 60)
-        say('STEP: Sending AniketosHEN bootstrapper over TCP 9021...')
-        self.send_bootstrapper()
-        eta_done('boot')
-        eta_begin('verify', 30)
-        say('STEP: Verifying AniketosHEN services...')
-        self.verify_hen()
-        eta_done('verify')
-        self.save_orch_state('success')
-        eta_begin('tile', 45)
+        # 6. install offline TLG tile + Kraken Auto Loader deck files (no HEN install)
+        eta_begin('tile', 75)
+        say('STEP: Installing offline TLG tile + Kraken Auto Loader deck...')
         self.tile_ok = self.install_tile_phase()
         eta_done('tile')
         if self.tile_ok:
-            say('[DONE] offline tile ready — reopen TLG\'s Jailbreak on Home after reboot')
+            self.save_orch_state('success')
+            say('[DONE] offline tiles ready — TLG tile re-jailbreaks offline; install/manage with Kraken for HEN + kstuff')
+            say('       HEN was not loaded here. Open TLG\'s Jailbreak, run Jailbreak, then use Install / Manage with Kraken (or the Kraken Auto Loader tile).')
         else:
             say('[WARN] tile install failed: %s' % (self.tile_error or 'unknown'))
-            say('       HEN is running; fix the issue and rerun with --tile-only')
+            say('       fix the issue and rerun with --tile-only (TCP 9021 must be open)')
         elapsed = time.time() - ETA['start']
         eta_stop()
         say('[DONE] total elapsed: %s' % fmt_secs(elapsed))
@@ -1506,14 +1611,14 @@ class Runner:
             say('  [OK] tile installer + bootstrapper present')
             if not self.ps5:
                 raise RuntimeError('console IP unknown; pass --ps5 <console-ip>')
-            if not self.port_open(5055, 1.5):
-                raise RuntimeError('HEN API 5055 is not reachable (is AniketosHEN running?)')
-            say('[OK] AniketosHEN API reachable on %s:5055' % self.ps5)
+            if not self.port_open(9021, 1.5):
+                raise RuntimeError('TCP 9021 (jailbreak loader) is not reachable — open TLG\'s Jailbreak first')
+            say('[OK] jailbreak loader reachable on %s:9021' % self.ps5)
             if not self.install_tile_phase():
                 say('TILE INSTALL FAILED: %s' % (self.tile_error or 'unknown'))
                 say('full log: %s' % relpath(self.log_path))
                 return 1
-            say('[DONE] offline tile ready — reopen TLG\'s Jailbreak on Home after reboot')
+            say('[DONE] offline tiles + Kraken deck files updated — reopen TLG\'s Jailbreak on Home')
             say('full log: %s' % relpath(self.log_path))
             return 0
         except Exception as e:
@@ -1530,12 +1635,12 @@ def main():
     ap.add_argument('--ps5', default=os.environ.get('PS5_CONSOLE_IP', ''), help='console IP (auto-detected from host.log/TLS if omitted)')
     ap.add_argument('--attempts', type=int, default=2, help='number of fresh-page attempts (default 2)')
     ap.add_argument('--max-extra-batches', type=int, default=4, help='extra 48-thread tspray batches per page (default 4)')
-    ap.add_argument('--boot-timeout', type=int, default=240, help='seconds to wait for bootstrapper/HEN after send (default 240)')
+    ap.add_argument('--boot-timeout', type=int, default=240, help='retained for compatibility (HEN is loaded from the console deck)')
     ap.add_argument('--host-ip', default=os.environ.get('PS5_HOST_IP', ''), help='host LAN IP for host/DNS (auto-detected if omitted)')
     ap.add_argument('--page-timeout', type=int, default=0, help='seconds to wait for a fresh Guide page (0 = unlimited)')
     ap.add_argument('--check', action='store_true', help='run preflight only and exit')
     ap.add_argument('--setup-only', action='store_true', help='start host/fake DNS and print PS5 instructions, then exit')
-    ap.add_argument('--tile-only', action='store_true', help='install/update the offline Home tile on an already-HEN console, then exit')
+    ap.add_argument('--tile-only', action='store_true', help='install/update offline tiles + Kraken deck files when TCP 9021 is open, then exit')
     ap.add_argument('--tile-timeout', type=int, default=120, help='seconds to wait for tile installer ready marker (default 120)')
     ap.add_argument('--verbose', action='store_true', help='also print driver/boot output (default: high-level progress only)')
     args = ap.parse_args()

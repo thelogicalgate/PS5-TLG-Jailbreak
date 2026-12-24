@@ -69,6 +69,10 @@ def check_manifest(version):
         "/app/1.1.0/m14/src/poc/payload.js",
         "/app/1.1.0/m14/src/poc/probe757_payload.elf",
         "/app/1.1.0/m14/src/poc/probe757_payload.LICENSE",
+        "/app/inkjet/index.html",
+        "/app/inkjet/style.css",
+        "/app/inkjet/app.js",
+        "/app/inkjet/icon.png",
     ]
     missing = [item for item in required if item not in entries]
     if missing:
@@ -105,6 +109,7 @@ def check_launcher():
         'id="pick-label"',
         'id="method"',
         'id="jb"',
+        'id="kraken"',
         'id="open"',
         'class="box"',
         'class="logo"',
@@ -140,15 +145,25 @@ def check_launcher():
 
     offline = read(PAGE / "app" / "1.1.0" / "m14" / "src" / "poc" / "offline.js")
     for needle in (
-        "/data/homebrew/TLG-Tile/bootstrapper.elf",
-        "launchHen()",
-        "HEN READY",
+        "tlgJailbreakReady",
+        "/app/inkjet/index.html?install=1",
     ):
         if needle not in offline:
             return fail("exploit offline.js missing %r" % needle)
     for bad in ("launchHenAndTools", "127.0.0.1:8090"):
         if bad in offline:
             return fail("exploit offline.js still has %r" % bad)
+    inkjet = read(PAGE / "app" / "inkjet" / "app.js")
+    source = inkjet + read(PAGE / "app" / "inkjet" / "index.html")
+    for needle in (
+        'DIR = "/data/homebrew/TLG-Tile/"',
+        '"kstuff.elf?pipe=0"',
+        '"bootstrapper.elf?pipe=0"',
+        "--kraken-only",
+        "MotoSquid",
+    ):
+        if needle not in source:
+            return fail("offline Inkjet deck missing %r" % needle)
     return 0
 
 
@@ -162,6 +177,9 @@ def check_hygiene():
         PAGE / "app" / "menu.js",
         PAGE / "app" / "style.css",
         PAGE / "app" / "icon.svg",
+        PAGE / "app" / "inkjet" / "index.html",
+        PAGE / "app" / "inkjet" / "style.css",
+        PAGE / "app" / "inkjet" / "app.js",
     ]
     for path in launcher_files:
         content = read(path)

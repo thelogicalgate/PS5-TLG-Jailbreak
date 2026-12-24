@@ -31,8 +31,8 @@ different:
 | **Control flow** | Host-side CLI runner (`run_1410_hen.py`) on macOS/Linux/WSL or Docker starts host + fake DNS, waits for a fresh User's Guide page, and drives a page-side command console through `/beacon/cn.js` (`zkOCmd` / `zkOJob`) | In-page **Inkjet web launcher** with **Jailbreak** and **Load HEN** buttons; host handles the HEN handoff automatically |
 | **Kernel stage** | After the `galberik` CSSFontFace userland ARW, builds a **parked-thread / stale-kernel-stack kernel-call session** (`seq64.py`, `fd16`/`fd18`, `run65.py`). Each named stale page performs one kernel call (`copyout`/`memcpy`); `kprep757.py` builds `payload_args` (pipe2 + IPv6 UDP socket overlap) and applies the root/JIT credential caps. | **`probe757` / `probe1410`** stale-GPU-PTE / GPU-vmid and fd-table tail-reclaim kernel R/W path: patches security flags/Debug Settings, unlocks `jitshm`, and runs the ELF loader. |
 | **KASLR / slide** | `slide.py` uses the PF_ROUTE routing-socket leak, then applies the 14.10 offsets. | Kraken's probe performs its own KASLR/slide handling and kernel write path. |
-| **ELF loader / HEN** | `fulljit.py` maps stock `elfldr-v0.28` into `jitshm`, calls its entry with the constructed `payload_args`, waits for TCP 9021, then the runner sends the bundled AniketosHEN `bootstrapper.elf` and verifies 5055/9048. | Leaves stock `elfldr-v0.28` on TCP 9021; Inkjet/host sends or pulls the bootstrapper to start AniketosHEN. |
-| **Distribution** | Narrower 14.10 research path: CLI with high-level progress/ETA, compressed bootstrapper unpacked on first use. | Broader community distribution: in-page UI, 14.00+14.10 support, Tester server. |
+| **ELF loader / HEN** | `fulljit.py` maps stock `elfldr-v0.28` into `jitshm`, calls its entry with the constructed `payload_args`, waits for TCP 9021, then installs the offline TLG tile plus the bundled **Kraken / Inkjet post-jailbreak deck**. The deck loads Kraken's AniketosHEN 2.1 bootstrapper and merged 14.10 kstuff on demand. | Leaves stock `elfldr-v0.28` on TCP 9021; Inkjet/host (or the offline deck) sends the kstuff P3 + bootstrapper to start AniketosHEN. |
+| **Distribution** | Narrower 14.10 research path: CLI with high-level progress/ETA, offline **TLG's Jailbreak** tile, and the offline **Kraken Auto Loader / Inkjet** deck credited to MotoSquid's Kraken project. | Broader community distribution: in-page UI, 14.00+14.10 support, Tester server, Payload Deck / packages. |
 
 Shared foundations: both use the `galberik-userland` CSSFontFace WebKit chain
 (Andrew-dll), stock `elfldr` (ps5-payload-dev), and the source-rebuilt
@@ -53,8 +53,9 @@ User's Guide WebView (PS5 14.10)
                  seq64.py → fd16/fd18 parked-thread kernel calls
                  kprep757.py prepare/readchain/write/caps
                  fulljit.py + elfldr-v0.28 entry
-                 TCP 9021 → AniketosHEN bootstrapper.elf
-                 verify HTTP 5055 / control 9048
+                 TCP 9021 → offline TLG tile installer (TLGJ14101)
+                 + Kraken Auto Loader deck (KRKN00001, offline)
+                 on-device Load HEN + kstuff → AniketosHEN 2.1
 ```
 
 **Use only on hardware you own and are authorised to test.** Keep the PS5 off
@@ -149,7 +150,7 @@ python3 run_1410_hen.py --ps5 <console-ip>
 python3 run_1410_hen.py --host-ip <host-lan-ip>
 python3 run_1410_hen.py --attempts 1 --max-extra-batches 4
 python3 run_1410_hen.py --page-timeout 1800
-python3 run_1410_hen.py --tile-only     # install/update the offline tile when HEN is already up
+python3 run_1410_hen.py --tile-only     # update offline tiles/deck files when TCP 9021 is open
 python3 run_1410_hen.py --verbose       # include raw driver/boot output
 ```
 
@@ -166,8 +167,11 @@ log under `working-set/v19/work/`.
 3. Open **Settings → User's Guide** and leave it open. Accept the self-signed
    certificate once (`Advanced → Proceed once`).
 4. The runner detects the fresh page, runs the kernel chain, loads
-   `elfldr-v0.28`, sends the AniketosHEN bootstrapper over TCP 9021, and
-   verifies ports 5055 / 9048.
+   `elfldr-v0.28`, opens TCP 9021, and installs the offline **TLG's Jailbreak**
+   tile plus the **Kraken Auto Loader / Inkjet** deck files. HEN is not loaded
+   by the runner; open the TLG tile and press **Jailbreak**, then
+   **Install / Manage with Kraken** (or the Kraken Auto Loader tile) to load
+   AniketosHEN 2.1 + kstuff on demand.
 
 Do not close, reload, or navigate the Guide while the runner is working. The
 runner always resets `beacon/cn.js` to idle before exiting.
@@ -186,33 +190,46 @@ The hosted Guide payload runs in HEN quick mode (advertised by `host.py` via
 settle, it jumps straight to the console page (scenario 44 run 360) instead of
 walking the internal research scenario battery.
 
-### Offline home-screen tile (untethered after install)
+### Offline tiles and the Kraken post-jailbreak deck (no host PC after setup)
 
-By default, after HEN verification the runner also installs and caches a
-standalone **TLG's Jailbreak** home-screen tile (`TLGJ14101`, local port 18194)
-and uploads the fixed HEN bootstrapper + no-TF kstuff payload under
-`/data/homebrew/TLG-Tile/`. The runner reports `[DONE] offline tile ready` when
-the tile is registered and its browser AppCache is saved.
+By default the runner installs and caches:
+- **TLG's Jailbreak** (`TLGJ14101`, local port 18194): the reliable offline
+  exploit entry (Jailbreak only; it no longer auto-loads HEN).
+- the bundled **Kraken Auto Loader / Inkjet** offline deck and helper files
+  under `/data/homebrew/TLG-Tile/`: merged 14.10 kstuff P3, AniketosHEN 2.1
+  bootstrapper, ShellUI reset helper and the tile installer.
+- the **Kraken Auto Loader** tile (`KRKN00001`, installed by the TLG launcher's
+  **Install / Manage with Kraken** button when you first run **Jailbreak**; it
+  opens the cached offline deck at `http://127.0.0.1:18194/app/inkjet/index.html`).
 
 After that, no host PC, DNS server, or network connection is needed:
 
 1. Reboot the PS5.
-2. Open the **TLG's Jailbreak** tile on the home screen.
-3. Press **Jailbreak** on the red/black TLG launcher.
-4. The cached page runs the exploit chain, starts AniketosHEN, then loads
-   kstuff and its FPKG patch, and stops at **HEN READY**.
+2. Open **TLG's Jailbreak** and press **Jailbreak** (or **Install / Manage with
+   Kraken**). The cached page runs the exploit chain and opens the offline
+   Kraken / Inkjet deck; the Auto Loader tile is installed/updated on the way.
+3. In the deck press **Load HEN + kstuff** to send `/data/homebrew/TLG-Tile/kstuff.elf`
+   first and then the AniketosHEN 2.1 bootstrapper over TCP 9021, and wait for
+   `:5055`. **Load kstuff only** and **Reset ShellUI** are available too.
+4. FPKG/FSELF support comes from the kstuff P3 payload; stay off PSN and
+   use a throw-away profile.
 
-The tile survives reboots and can be refreshed while HEN is already running
-with `python3 run_1410_hen.py --tile-only` (it needs TCP 9021 from a live
-page/chain and does not start the host or DNS). This is **offline reload**, not
-automatic cold-boot execution — you still tap the tile after each cold boot.
+The **Kraken Auto Loader / Inkjet post-jailbreak workflow** is **MotoSquid's**
+work from [PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailbreak)
+(MIT), with mja00's kstuff-ng no-TF branch and the AniketosHEN contributors.
+TLG packages it for offline use with credit; it is not claimed as TLG's own
+post-jailbreak app.
 
-The no-TF kstuff payload is experimental: it avoids the 14.xx ring-0 `#DB`
-path, includes the P2/P3 lock-poison hooks and fake-key FPKG crypto emulation,
-and has been used to launch an installed FPKGi fake package on retail 14.10.
-It uses the 16 KiB shared-area layout required by those hooks and does not
-provide full parity with the normal upstream kstuff feature set. See
-`artifacts/kstuff/README.md`.
+The tiles survive reboots and can be refreshed while TCP 9021 is open with
+`python3 run_1410_hen.py --tile-only` (does not start the host or DNS). This is
+**offline reload**, not automatic cold-boot execution — you still tap the tile
+after each cold boot.
+
+The no-TF kstuff payload is experimental: it avoids the 14.xx ring-0
+`#DB` path, includes the P2/P3 lock-poison hooks and fake-key FPKG crypto
+emulation, and has been used to launch an installed FPKGi fake package on
+retail 14.10. This build merges our 14.10 crypt/ClearKey fixes with Kraken's
+syscall-path `mprotect` max-protection fix. See `artifacts/kstuff/README.md`.
 
 ### Controlled DNS for FPKGi / package catalogs (stay off PSN)
 
@@ -252,8 +269,10 @@ if you need a hard guarantee.
 - **No automatic cold-boot persistence.** Rest Mode preserves the HEN
   daemon/ShellUI on the tested path; if the Connect web server on 5055 does not
   answer after resume, toggle the Connect/Toolbox web server once. After a cold
-  reboot, open the installed **TLG's Jailbreak** tile to re-run the path
-  offline, or run the host runner again if the tile was not installed.
+  reboot, open the installed **TLG's Jailbreak** tile to jailbreak offline, then
+  use **Install / Manage with Kraken** or the **Kraken Auto Loader** tile to
+  load AniketosHEN 2.1 + kstuff, or run the host runner again if the tile was
+  not installed.
 - `services.kstuff=true` in `/api/v1/console` is an AniketosHEN ready marker;
   it can be set even when kstuff autoload is disabled or skipped. It is not by
   itself proof that kstuff is running.
@@ -274,9 +293,11 @@ if you need a hard guarantee.
 | `scripts/fakedns.py` | Fake DNS server |
 | `scripts/docker_run.py`, `Dockerfile`, `.dockerignore` | Docker wrapper for Linux/macOS/WSL2 (publishes UDP 53 and TCP 443/8444) |
 | `document/en/ps5/` | User's Guide exploit page and runtime payload |
-| `artifacts/aniketoshen-1400/` | LZMA-compressed AniketosHEN bootstrapper + SHA-1 |
-| `artifacts/kstuff/` | Experimental 14.10 no-TF kstuff payload + GPL-3.0 license/source note |
-| `work/TLG-Tile/` | Clean-room standalone offline TLG tile installer source + prebuilt installer |
+| `artifacts/aniketoshen-1400/` | AniketosHEN 2.1 14.00 port bootstrapper (Kraken) + patch/hash |
+| `artifacts/kstuff/` | Merged 14.10 no-TF kstuff P3 payload + GPL-3.0 license/source patch |
+| `artifacts/kraken-inkjet-files/` | Kraken files helper (MIT) used by the runner to upload offline files |
+| `artifacts/shellui-reset/` | Kraken ShellUI reset helper (MIT) bundled for the offline deck |
+| `work/TLG-Tile/` | Standalone offline TLG tile + Kraken / Inkjet deck installer source + prebuilt installer |
 | `working-set/v19/` | Parked-thread/kernel-call drivers and channel helpers (`seq64.py` is the portable setup runner) |
 | `certs/README.md` | Certificate generation note (no private key shipped) |
 | `14.10.md` | 14.10-specific flow and caveats |

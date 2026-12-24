@@ -15,5 +15,7 @@ extern const int g_page_assets_count;
 
 extern const unsigned char tlg_icon0_png[];
 extern const unsigned int tlg_icon0_png_len;
+extern const unsigned char kraken_icon0_png[];
+extern const unsigned int kraken_icon0_png_len;
 
 #endif

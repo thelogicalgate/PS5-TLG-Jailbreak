@@ -23,8 +23,9 @@ typedef struct {
 
 int sceKernelSendNotificationRequest(int, notification_packet *, size_t, int);
 int sceAppInstUtilInitialize(void);
-int sceAppInstUtilAppUnInstall(const char *);
+int sceAppInstUtilAppUnInstall(const char *, void *, void *);
 int sceAppInstUtilAppInstallAll(void *);
+int sceAppInstUtilAppExists(const char *, unsigned char *);
 
 static intptr_t resolve_sprx_symbol(const char *sprx, const char *nid, const char *symbol)
 {
@@ -161,7 +162,7 @@ static void *job_worker(void *opaque)
     appinst_job *job = (appinst_job *)opaque;
     int rc = job->install
                  ? install_title_directory(job->title, "/user/app/")
-                 : sceAppInstUtilAppUnInstall(job->title);
+                 : sceAppInstUtilAppUnInstall(job->title, NULL, NULL);
     free(job);
     tlg_delay_ms(SETTLE_DELAY_MS);
 
@@ -288,6 +289,89 @@ int tile_register(void)
         tlg_log_write("tile: register %s failed 0x%08x", TLG_TITLE_ID, (unsigned)rc);
     else
         tlg_log_write("tile: register %s ok", TLG_TITLE_ID);
+    return rc;
+}
+
+static void write_kraken_descriptor(tlg_buf *out)
+{
+    tlg_buf_printf(out,
+                   "{\n"
+                   "    \"titleId\": \"%s\",\n"
+                   "    \"applicationCategoryType\": 0,\n"
+                   "    \"contentBadgeType\": 1,\n"
+                   "    \"deeplinkUri\": \"%s\",\n"
+                   "    \"gameIntent\": {\n"
+                   "        \"permittedIntents\": [\n"
+                   "            {\n"
+                   "                \"intentType\": \"launchActivity\"\n"
+                   "            }\n"
+                   "        ]\n"
+                   "    },\n"
+                   "    \"localizedParameters\": {\n"
+                   "        \"defaultLanguage\": \"en-US\",\n"
+                   "        \"en-US\": {\n"
+                   "            \"titleName\": \"%s\"\n"
+                   "        }\n"
+                   "    }\n"
+                   "}\n",
+                   KRKN_TITLE_ID, KRKN_DEEPLINK, KRKN_TITLE_NAME);
+}
+
+int kraken_write_files(void)
+{
+    if (!tlg_valid_title_id(KRKN_TITLE_ID)) {
+        tlg_log_write("tile: bad kraken title id %s", KRKN_TITLE_ID);
+        return -1;
+    }
+    if (tlg_make_dirs("/user/app/" KRKN_TITLE_ID "/sce_sys", 0755) != 0) {
+        tlg_log_write("tile: cannot create /user/app/%s/sce_sys (errno %d)",
+                      KRKN_TITLE_ID, errno);
+        return -1;
+    }
+    tlg_buf descriptor;
+    tlg_buf_init(&descriptor);
+    write_kraken_descriptor(&descriptor);
+    if (descriptor.failed || descriptor.len == 0) {
+        tlg_buf_free(&descriptor);
+        return -1;
+    }
+    int rc = tlg_write_atomic("/user/app/" KRKN_TITLE_ID "/sce_sys/param.json",
+                              descriptor.bytes, descriptor.len, 0644);
+    tlg_buf_free(&descriptor);
+    if (rc != 0) {
+        tlg_log_write("tile: cannot write kraken param.json (errno %d)", errno);
+        return -1;
+    }
+    if (tlg_write_atomic("/user/app/" KRKN_TITLE_ID "/sce_sys/icon0.png",
+                         kraken_icon0_png, kraken_icon0_png_len, 0644) != 0) {
+        tlg_log_write("tile: cannot write kraken icon0.png (errno %d)", errno);
+        return -1;
+    }
+    return 0;
+}
+
+int kraken_files_present(void)
+{
+    return tlg_is_file("/user/app/" KRKN_TITLE_ID "/sce_sys/param.json") &&
+           tlg_is_file("/user/app/" KRKN_TITLE_ID "/sce_sys/icon0.png");
+}
+
+int kraken_register(void)
+{
+    if (!tlg_valid_title_id(KRKN_TITLE_ID))
+        return -1;
+    unsigned char exists[8];
+    memset(exists, 0xff, sizeof(exists));
+    if (sceAppInstUtilAppExists(KRKN_TITLE_ID, exists) == 0 && exists[0] == 1) {
+        int urc = run_appinst_job(KRKN_TITLE_ID, 0);
+        tlg_log_write("tile: kraken pre-uninstall rc=0x%08x", (unsigned)urc);
+        tlg_delay_ms(600);
+    }
+    int rc = run_appinst_job(KRKN_TITLE_ID, 1);
+    if (rc != 0)
+        tlg_log_write("tile: register %s failed 0x%08x", KRKN_TITLE_ID, (unsigned)rc);
+    else
+        tlg_log_write("tile: register %s ok", KRKN_TITLE_ID);
     return rc;
 }
 

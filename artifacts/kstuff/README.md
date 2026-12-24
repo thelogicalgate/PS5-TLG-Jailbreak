@@ -2,7 +2,7 @@
 
 `kstuff-ng-14.10-notf-fpkgp2.elf` is a prebuilt experimental kstuff-ng payload
 for PS5 14.10, built from the `mja00/kstuff-ng` branch `feat/14.00-no-tf`
-(commit `1b4e0d9`) with:
+(commit `8823d23`) with:
 
 ```sh
 make -j"$(nproc)" \
@@ -27,7 +27,7 @@ fake-key PFS crypto path emulated, and exited/unmounted it cleanly. It remains
 experimental: full upstream kstuff feature parity and compatibility with every
 title are not claimed.
 
-Local fixes on top of upstream `1b4e0d9` (included as
+Local changes on top of upstream `8823d23` (included as
 `kstuff-14.10-no-tf-local-fixes.patch` in this directory):
 
 - port the GAME_MOUNT `verifySuperBlock` P2 lock-return hook so fake-package
@@ -36,9 +36,13 @@ Local fixes on top of upstream `1b4e0d9` (included as
   ret-terminated CR0/FPU chain is available;
 - retry the ShellCore wrapper `mmap` when the first remote syscall fails;
 - intercept `GAME_UNMOUNT` ClearKey for the legacy fake-key pair and release
-  those keys, so fake-package exits unmount cleanly.
+  those keys, so fake-package exits unmount cleanly;
+- include Kraken's no-TF `handle_syscall_fix`/`mprotect` max-protection fix
+  (`kstuff-ng-p3-local-changes-8823-mprotect.patch` from
+  [MotoSquid/PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailbreak),
+  credited there to Kraken / mja00).
 
-SHA-256: `fc72db443ce59c9a474e54f7cf40b34856c36be27d886fa480f596bcb5c58d37`
+SHA-256: `fac21d48d553047a92893e5330098586bd39dd386cbc939b7f54285f785023f6`
 (also recorded in `kstuff-ng-14.10-notf-fpkgp2.elf.sha256`).
 
 Upstream project: <https://github.com/EchoStretch/kstuff-ng>  

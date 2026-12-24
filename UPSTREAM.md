@@ -16,9 +16,11 @@ private research logs and console dumps are intentionally not included.
   distributed in [MotoSquid/PS5-14.00-Debug-Menu](https://github.com/MotoSquid/PS5-14.00-Debug-Menu).
   License notice: `document/en/ps5/src/poc/probe757_payload.LICENSE`.
 - `artifacts/aniketoshen-1400/bootstrapper.elf.lzma`: LZMA-compressed
-  source-rebuilt AniketosHEN bootstrapper from the MotoSquid
-  `14.00-aniketoshen-source` release assets. It is unpacked automatically to
-  `bootstrapper.elf` on first send. SHA-1 is recorded in
+  AniketosHEN 2.1 14.00 port bootstrapper from
+  [MotoSquid/PS5-Kraken-Jailbreak](https://github.com/MotoSquid/PS5-Kraken-Jailbreak)
+  (`artifacts/aniketoshen-1400/`, MIT; local port diff included as
+  `aniketoshen-2.1-1400-port.patch`). It is unpacked automatically to
+  `bootstrapper.elf` on first use. SHA-1 is recorded in
   `artifacts/aniketoshen-1400/bootstrapper.elf.sha1`.
 - `scripts/fakedns.py`: FakeDNS by Crypt0s (with the project's local patches).
 - `working-set/v19/**`: the parked-thread/stale-page kernel-call drivers and
@@ -30,9 +32,15 @@ private research logs and console dumps are intentionally not included.
   project's MIT-licensed exploit chain (`LICENSES/tlg-offline-MIT.txt`).
 - `artifacts/kstuff/kstuff-ng-14.10-notf-fpkgp2.elf`: experimental no-TF
   kstuff-ng payload built from `mja00/kstuff-ng` branch `feat/14.00-no-tf`
-  (commit `1b4e0d9`) plus the local fixes in
-  `artifacts/kstuff/kstuff-14.10-no-tf-local-fixes.patch` (GPL-3.0; see
-  `artifacts/kstuff/LICENSE` and `artifacts/kstuff/README.md`).
+  (commit `8823d23`) plus TLG's 14.10 fixes and Kraken's syscall-path
+  `mprotect` fix in `artifacts/kstuff/kstuff-14.10-no-tf-local-fixes.patch`
+  (GPL-3.0; see `artifacts/kstuff/LICENSE` and `artifacts/kstuff/README.md`).
+- `artifacts/kraken-inkjet-files/` and `artifacts/shellui-reset/`: MIT-licensed
+  console helpers copied from MotoSquid's PS5-Kraken-Jailbreak for offline file
+  deployment and ShellUI reset.
+- `work/TLG-Tile/page/app/inkjet/`: TLG's offline packaging of the Kraken /
+  Inkjet post-jailbreak workflow; Inkjet and Kraken Auto Loader work is
+  credited to MotoSquid's PS5-Kraken-Jailbreak (MIT).
 - `scripts/fakedns.py`: FakeDNS by Crypt0s (with the project's local patches).
 - `working-set/v19/**`: the parked-thread/stale-page kernel-call drivers and
   `kprep757`/`fulljit`/`elfldr` loader chain used for PS5 14.10.
