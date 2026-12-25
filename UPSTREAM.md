@@ -38,6 +38,14 @@ private research logs and console dumps are intentionally not included.
 - `artifacts/kraken-inkjet-files/` and `artifacts/shellui-reset/`: MIT-licensed
   console helpers copied from MotoSquid's PS5-Kraken-Jailbreak for offline file
   deployment and ShellUI reset.
+- `artifacts/orbit-store/`: TLG's PS5 14.10 firmware-acceptance patch script
+  and notes for Orbit Store 1.9.7 by `saawant12/orbit-store-ps5`
+  (GPL-3.0-or-later), built on MotoSquid's Kraken 14.00 service patch (same
+  GPL license; see `artifacts/orbit-store/LICENSE`). The other Orbit Store
+  changes (14.00 runtime stub, `0777` extraction/copy modes, Kraken
+  announcement feed, update lock and app image `PPSA99177.ffpkg`) are
+  Kraken/MotoSquid's. The bundled `global-fakelib/` libraries are drakmor's
+  `ampr_emu`, `pgo_stub` and `dlc_emu`, copied from the Kraken repo.
 - `work/TLG-Tile/page/app/inkjet/`: TLG's offline packaging of the Kraken /
   Inkjet post-jailbreak workflow; Inkjet and Kraken Auto Loader work is
   credited to MotoSquid's PS5-Kraken-Jailbreak (MIT).

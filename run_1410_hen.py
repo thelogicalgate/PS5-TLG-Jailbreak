@@ -91,14 +91,16 @@ KRAKEN_PAYLOADS = [
     ('TLG-Tile/payloads/orbit-store.elf', KRAKEN_PAYLOAD_DIR / 'orbit-store.elf'),
     ('TLG-Tile/payloads/recompstore-installer.elf', KRAKEN_PAYLOAD_DIR / 'recompstore-installer.elf'),
 ]
+ORBIT_STORE_PATCHED_SHA256 = 'd3daaf115eab7e4a773bed7a79fca45d5a155e9f01d2cb80dc9e8936cb2e6554'
+ORBIT_STORE_PATCH_SCRIPT = ROOT / 'artifacts' / 'orbit-store' / 'patch_orbit_store_1410.py'
 KRAKEN_OPTIONAL_DOWNLOADS = {
     'orbit-store.elf': (
-        'https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/orbit-store.elf',
+        'https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/orbit-store.elf',
         60174944,
         '912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580',
     ),
     'recompstore-installer.elf': (
-        'https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf',
+        'https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/RecompStore-Installer-14.00.elf',
         26796232,
         'f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6',
     ),
@@ -1300,19 +1302,39 @@ class Runner:
 
     def ensure_kraken_payloads(self):
         import hashlib
+        import importlib.util
         def sha256_of(path):
             h = hashlib.sha256()
             with open(path, 'rb') as f:
                 for chunk in iter(lambda: f.read(1024 * 1024), b''):
                     h.update(chunk)
             return h.hexdigest()
+
+        def patch_orbit_store(path):
+            spec = importlib.util.spec_from_file_location('patch_orbit_store_1410', ORBIT_STORE_PATCH_SCRIPT)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            say('  patching %s for PS5 14.10 firmware acceptance...' % path.name)
+            tmp = Path(str(path) + '.patched')
+            mod.patch_file(path, tmp)
+            os.replace(tmp, path)
+            if sha256_of(path) != ORBIT_STORE_PATCHED_SHA256:
+                raise RuntimeError('patched %s failed SHA-256 verification' % path.name)
+
         for rel, path in KRAKEN_PAYLOADS:
             info = KRAKEN_OPTIONAL_DOWNLOADS.get(path.name)
             if path.is_file():
                 if not info:
                     continue
                 url, size, want = info
-                if path.stat().st_size == size and sha256_of(path) == want:
+                if path.name == 'orbit-store.elf' and path.stat().st_size == size:
+                    got = sha256_of(path)
+                    if got == ORBIT_STORE_PATCHED_SHA256:
+                        continue
+                    if got == want:
+                        patch_orbit_store(path)
+                        continue
+                elif path.stat().st_size == size and sha256_of(path) == want:
                     continue
                 say('  replacing invalid %s ...' % path.name)
                 path.unlink()
@@ -1329,6 +1351,8 @@ class Runner:
                 tmp.unlink(missing_ok=True)
                 raise RuntimeError('downloaded %s failed size/SHA-256 verification' % path.name)
             os.replace(tmp, path)
+            if path.name == 'orbit-store.elf':
+                patch_orbit_store(path)
 
     def install_tile_phase(self):
         try:

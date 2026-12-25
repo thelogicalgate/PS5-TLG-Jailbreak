@@ -25,7 +25,13 @@ for research and runtime components:
 - **[ntfargo](https://github.com/ntfargo)** — CSSFontFace exploit prior work.
 - **[arg0WAK](https://github.com/arg0WAK)** — WAK1360-Relapse research.
 - **[buzzer-re](https://github.com/buzzer-re)** — NineS ShellUI injection.
-- **[drakmor](https://github.com/drakmor)** — ShadowMountPlus.
+- **[drakmor](https://github.com/drakmor)** — ShadowMountPlus and the
+  `ampr_emu`, `pgo_stub`, and `dlc_emu` fakelib libraries paired with Orbit
+  Store.
+- **[saawant12](https://github.com/saawant12)** — [Orbit Store for
+  PS5](https://github.com/saawant12/orbit-store-ps5) (GPL-3.0-or-later);
+  TLG adds only the 14.10 firmware-acceptance patch to MotoSquid's Kraken
+  service build.
 - **[EchoStretch](https://github.com/EchoStretch)** — kstuff-lite / etaHEN
   ecosystem work.
 - **[mja00](https://github.com/mja00)** — `kstuff-ng` no-TF branch for 14.xx

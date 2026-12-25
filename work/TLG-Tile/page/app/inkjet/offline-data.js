@@ -204,14 +204,15 @@ window.TLG_OFFLINE_DATA = {
   {
    "id": "orbit-store",
    "name": "Orbit Store 1.9.7 (Kraken service)",
-   "description": "Orbit Store service patched for 14.00 with 0777 extraction/copy, PS5 announcement and in-app updates disabled. (bundled offline)",
+   "description": "Orbit Store service patched for 14.00 and 14.10 with 0777 extraction/copy, PS5 announcement and in-app updates disabled. (bundled offline)",
    "category": "utilities",
    "source": "https://github.com/saawant12/orbit-store-ps5",
    "license": "GPL-3.0-or-later",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/orbit-store.elf",
-   "version": "v1.1.0",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/orbit-store.elf",
+   "version": "v2.0.0",
    "size": 60174944,
-   "sha256": "912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580",
+   "sha256": "d3daaf115eab7e4a773bed7a79fca45d5a155e9f01d2cb80dc9e8936cb2e6554",
+   "source_sha256": "912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580",
    "web_port": 34177,
    "listen_seconds": 6,
    "firmware": [
@@ -219,9 +220,14 @@ window.TLG_OFFLINE_DATA = {
      "version": "14.00",
      "status": "works",
      "note": "Verified as HEN autostart payload on retail 14.00; service API on port 34177."
+    },
+    {
+     "version": "14.10",
+     "status": "works",
+     "note": "TLG firmware-acceptance patch (accepts 0x14100000); service API reports firmware 14.10 and PPSA99177 renders via ShadowMountPlus."
     }
    ],
-   "notes": "60 MB HEN service payload; install PPSA99177.ffpkg in /data/homebrew and the global fakelib separately. Kraken build disables service/TV app update offers and points announcements to the Kraken feed (\"Orbit is now on PS5!\"); update via Payload Deck Reinstall. Downloads from the Kraken v1.1.0 release and is hash-checked. Bundled in the offline TLG deck."
+   "notes": "60 MB HEN service payload; install PPSA99177.ffpkg in /data/homebrew and the global fakelib separately. Kraken build disables service/TV app update offers and points announcements to the Kraken feed (\"Orbit is now on PS5!\"); update via Payload Deck Reinstall. TLG bundles the Kraken 14.00 service (source SHA-256 912faac0...) patched for 14.10 firmware acceptance (patched SHA-256 d3daaf11...); runner verifies and patches automatically. Bundled in the offline TLG deck."
   },
   {
    "id": "recompstore-installer",
@@ -230,8 +236,8 @@ window.TLG_OFFLINE_DATA = {
    "category": "utilities",
    "source": "https://github.com/elripalda/RecompStore",
    "license": "GPL-3.0-or-later",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf",
-   "version": "v1.1.0",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/RecompStore-Installer-14.00.elf",
+   "version": "v2.0.0",
    "size": 26796232,
    "sha256": "f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6",
    "listen_seconds": 8,
@@ -242,7 +248,7 @@ window.TLG_OFFLINE_DATA = {
      "note": "Store UI, rebuilt launcher and copier verified on 14.00; full-installer runtime path still pending."
     }
    ],
-   "notes": "Needs AniketosHEN allowlist PPSA92000 and ShadowMountPlus. Installs /data/homebrew/PPSA92000 with 0777 modes and embeds the update-locked package. Downloaded from the Kraken v1.1.0 release and hash-checked. Bundled in the offline TLG deck."
+   "notes": "Needs AniketosHEN allowlist PPSA92000 and ShadowMountPlus. Installs /data/homebrew/PPSA92000 with 0777 modes and embeds the update-locked package. Downloaded from the Kraken v2.0.0 release and hash-checked. Bundled in the offline TLG deck."
   },
   {
    "id": "mount-retro",
@@ -272,7 +278,7 @@ window.TLG_OFFLINE_DATA = {
    "type": "package",
    "source": "https://github.com/darkxex/ProsperoStore",
    "license": "GPL-3.0",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99000-01.000.123-14.00-libcfix.zip",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PPSA99000-01.000.123-14.00-libcfix.zip",
    "version": "v1.000.123",
    "filename": "PPSA99000-01.000.123-14.00-libcfix.zip",
    "target": "/data/homebrew/PPSA99000",
@@ -297,7 +303,7 @@ window.TLG_OFFLINE_DATA = {
    "type": "package",
    "source": "https://github.com/mihawk-99/PS5_RetroArch",
    "license": "GPL-3.0-or-later",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip",
    "version": "v4.7.0-beta-4",
    "filename": "PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip",
    "install_extra": [
@@ -325,7 +331,7 @@ window.TLG_OFFLINE_DATA = {
    "type": "package",
    "source": "https://github.com/elripalda/RecompStore",
    "license": "GPL-3.0-or-later",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip",
    "version": "v4.0.0",
    "filename": "PPSA92000-04.000.000-14.00-libcfix-payloads.zip",
    "target": "/data/homebrew/PPSA92000",
@@ -350,7 +356,7 @@ window.TLG_OFFLINE_DATA = {
    "type": "package",
    "source": "https://github.com/heydemoura/EglantinePS5",
    "license": "GPL-3.0-or-later",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/EglantinePS5-v1.000.004-14.00-libcfix.zip",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/EglantinePS5-v1.000.004-14.00-libcfix.zip",
    "version": "v1.000.004",
    "filename": "EglantinePS5-v1.000.004-14.00-libcfix.zip",
    "target": "/data/homebrew/PPSA98515",
@@ -375,7 +381,7 @@ window.TLG_OFFLINE_DATA = {
    "type": "package",
    "source": "https://github.com/mihawk-99/PS5_Mariachii",
    "license": "GPL-3.0-only",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/Mariachii-01.000.004-14.00-libcfix.zip",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/Mariachii-01.000.004-14.00-libcfix.zip",
    "version": "01.000.004",
    "filename": "Mariachii-01.000.004-14.00-libcfix.zip",
    "target": "/data/homebrew/PPSA99021",
@@ -394,7 +400,7 @@ window.TLG_OFFLINE_DATA = {
    "type": "package",
    "source": "https://github.com/saawant12/orbit-store-ps5",
    "license": "GPL-3.0-or-later",
-   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99177.ffpkg",
+   "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PPSA99177.ffpkg",
    "version": "1.9.7",
    "filename": "PPSA99177.ffpkg",
    "target": "/data/homebrew/PPSA99177.ffpkg",
@@ -405,9 +411,14 @@ window.TLG_OFFLINE_DATA = {
      "version": "14.00",
      "status": "works",
      "note": "Verified on retail 14.00: mounted via ShadowMountPlus and rendered Orbit UI."
+    },
+    {
+     "version": "14.10",
+     "status": "works",
+     "note": "Verified with TLG-patched Orbit service: mounted via ShadowMountPlus and rendered Orbit UI at ~119 fps."
     }
    ],
-   "notes": "Folder-app image, not an ELF payload. Requires the Orbit Store 1.9.7 (Kraken service) ELF payload to be running (PAYLOADS tab → Run, or HEN autostart); otherwise Orbit says it didn't start. Kraken build hides in-app update options; update via Payload Deck Reinstall. Installs to /data/homebrew/PPSA99177.ffpkg; ShadowMountPlus mounts it on demand. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+   "notes": "Folder-app image, not an ELF payload. Requires the Orbit Store 1.9.7 (Kraken/TLG service) ELF payload to be running (PAYLOADS tab → Run, or HEN autostart); otherwise Orbit says it didn't start. Kraken build hides in-app update options; update via Payload Deck Reinstall. Installs to /data/homebrew/PPSA99177.ffpkg; ShadowMountPlus mounts it on demand. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
    "content_version": "01.013.007",
    "previous_versions": []
   }

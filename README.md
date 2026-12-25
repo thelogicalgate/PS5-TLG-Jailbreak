@@ -199,9 +199,9 @@ By default the runner installs and caches:
   Payload Deck UI with Payloads / Packages / Updates / Saved / Bookmarks tabs)
   and helper files under `/data/homebrew/TLG-Tile/`: merged 14.10 kstuff P3,
   AniketosHEN 2.1 bootstrapper, ShellUI reset helper, bundled Kraken payload
-  ELFs (including Orbit Store 1.9.7 and RecompStore Installer, fetched on
-  demand with pinned hashes), a local HTTP status bridge (TCP 9050), and the
-  tile installer.
+  ELFs (including Orbit Store 1.9.7 — patched for 14.10 firmware acceptance —
+  and RecompStore Installer, fetched on demand with pinned hashes), a local
+  HTTP status bridge (TCP 9050), and the tile installer.
 - the **Kraken Auto Loader** tile (`KRKN00001`, installed by the TLG launcher's
   **Install / Manage with Kraken** button when you first run **Jailbreak**; it
   opens the cached offline deck at `http://127.0.0.1:18194/app/inkjet/index.html`).
@@ -216,9 +216,16 @@ After that, no host PC, DNS server, or network connection is needed:
    kstuff) to send `/data/homebrew/TLG-Tile/kstuff.elf` first and then the
    AniketosHEN 2.1 bootstrapper over TCP 9021, and wait for `:5055`. Bundled
    payload cards run their local ELF directly over TCP 9021; **Reset ShellUI**
-   is available too. The Packages tab reports installed folder-apps via the
-   local status bridge; package downloads/reinstalls still require the PC-hosted
-   Kraken tooling, while FPKG/fake-SELF support is provided by kstuff P3.
+   is available too. After HEN is ready the offline deck also checks TCP 10101
+   (ShadowMountPlus) and 34177 (Orbit Store service) and starts the bundled
+   copies over TCP 9021 if the HEN autostart did not bring them up. The Packages
+   tab reports installed folder-apps via the local status bridge; package
+   downloads/reinstalls still require the PC-hosted Kraken tooling, while
+   FPKG/fake-SELF support is provided by kstuff P3.
+   Orbit Store's separate app image (`/data/homebrew/PPSA99177.ffpkg`) and
+   global fakelib (`/data/shadowmount/fakelib`, `/data/shadowmount/emus`)
+   are a one-time console-side setup; see
+   [`artifacts/orbit-store/README.md`](artifacts/orbit-store/README.md).
 4. FPKG/FSELF support comes from the kstuff P3 payload; stay off PSN and
    use a throw-away profile.
 
@@ -305,6 +312,7 @@ if you need a hard guarantee.
 | `artifacts/kstuff/` | Merged 14.10 no-TF kstuff P3 payload + GPL-3.0 license/source patch |
 | `artifacts/kraken-inkjet-files/` | Kraken files helper (MIT) used by the runner to upload offline files |
 | `artifacts/shellui-reset/` | Kraken ShellUI reset helper (MIT) bundled for the offline deck |
+| `artifacts/orbit-store/` | Orbit Store 1.9.7 14.10 firmware-acceptance patch script, docs, global fakelib (Kraken/drakmor) |
 | `work/TLG-Tile/` | Standalone offline TLG tile + Kraken / Inkjet deck installer source + prebuilt installer |
 | `working-set/v19/` | Parked-thread/kernel-call drivers and channel helpers (`seq64.py` is the portable setup runner) |
 | `certs/README.md` | Certificate generation note (no private key shipped) |

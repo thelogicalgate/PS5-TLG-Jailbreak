@@ -161,6 +161,7 @@
             inkjetSetHenReady("HEN READY — AniketosHEN 2.1 and kstuff P3 are live. If the browser stays open, back out to Home to show the Toolbox.");
           }
           if (typeof inkjetRefreshState === "function") inkjetRefreshState();
+          ensurePostHenServices();
         } else {
           henState = { state: "stalled", message: "AniketosHEN API did not answer on 5055 within 120 s.", updated: nowSec() };
           if (typeof inkjetHenFailed === "function") {
@@ -173,6 +174,41 @@
       henState = { state: "failed", message: "Offline HEN load failed: " + String((e && e.message) || e), updated: nowSec() };
       if (typeof inkjetHenFailed === "function") inkjetHenFailed(henState.message);
     });
+  }
+
+  // On 14.10 the HEN payload autostart path can lag or miss large payloads;
+  // if ShadowMountPlus (10101) or the Orbit Store service (34177) is not up a
+  // little after HEN becomes ready, start the bundled copies over TCP 9021.
+  function ensurePostHenServices() {
+    return sleep(22000).then(function () {
+      return Promise.all([
+        reach("http://127.0.0.1:10101/api/v1", 1500),
+        reach("http://127.0.0.1:34177/api/v1/system", 1500)
+      ]);
+    }).then(function (r) {
+      var chain = Promise.resolve();
+      if (!r[0]) {
+        setStatus("Starting bundled ShadowMountPlus…", "busy");
+        chain = chain.then(function () {
+          return fireLoader(DIR + "payloads/shadowmountplus.elf?pipe=0", 18000);
+        }).then(function () { return sleep(3500); });
+      }
+      if (!r[1]) {
+        setStatus("Starting bundled Orbit Store service…", "busy");
+        chain = chain.then(function () {
+          return fireLoader(DIR + "payloads/orbit-store.elf?pipe=0", 18000);
+        }).then(function () { return sleep(1500); });
+      }
+      return chain;
+    }).then(function () {
+      return Promise.all([
+        reach("http://127.0.0.1:10101/api/v1", 1200),
+        reach("http://127.0.0.1:34177/api/v1/system", 1200)
+      ]);
+    }).then(function (r) {
+      if (r[0] || r[1]) setStatus("HEN READY — post-HEN services checked.", "ok");
+      if (typeof inkjetRefreshState === "function") inkjetRefreshState();
+    }).catch(function () {});
   }
 
   function offlineResetShellui() {
